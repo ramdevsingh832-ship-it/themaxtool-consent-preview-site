@@ -498,7 +498,7 @@ function applyLanguage(){
   const selectedTool=tools.find(t=>t[4]===current);
   $('fullPageBtn').textContent=selectedTool&&selectedTool[5]&&selectedTool[5].includes('-guide.html')?(hi?'गाइड पढ़ें ↗':'Read Guide ↗'):(hi?'पूरा पेज खोलें ↗':'Open Full Page ↗');
   $('empty').textContent=hi?'कोई मिलते-जुलते टूल नहीं मिले।':'No matching tools found.';
-  const sectionHint=document.querySelector('#tools .head .muted');if(sectionHint)sectionHint.textContent=hi?'किसी कार्ड पर टैप करके टूल खोलें या ☆ दबाकर पसंदीदा में जोड़ें।':'Click any card to launch its live preview workspace, or tap ☆ to save favorites.';
+  const sectionHint=document.querySelector('#tools .head .muted');if(sectionHint)sectionHint.textContent=hi?'किसी कार्ड पर टैप करके उसका अलग टूल पेज खोलें या ☆ दबाकर पसंदीदा में जोड़ें।':'Open a tool's dedicated page from its card, or tap ☆ to save favorites.';
   const trust=document.querySelector('.trust');if(trust)trust.innerHTML=hi?'<span><b>✓</b> PDF एडिटिंग टूल्स</span><span><b>✓</b> पासपोर्ट प्रिंट शीट</span><span><b>✓</b> मुफ्त टूल्स</span><span><b>✓</b> ब्राउज़र में फाइल प्रोसेसिंग</span>':'<span><b>✓</b> PDF editing tools</span><span><b>✓</b> Passport print sheets</span><span><b>✓</b> Free tools</span><span><b>✓</b> Browser-based file processing</span>';
   $('tooltitle').textContent=current&&tools.find(t=>t[4]===current)?toolName(tools.find(t=>t[4]===current)):'Tool';
   if(current){const t=tools.find(x=>x[4]===current);if(t)$('tooldesc').textContent=toolDesc(t)}
