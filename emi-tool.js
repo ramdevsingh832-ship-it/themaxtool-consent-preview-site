@@ -29,6 +29,7 @@
     const monthlyRate=annualRate/1200;
     const emi=monthlyRate===0?principal/months:principal*monthlyRate*Math.pow(1+monthlyRate,months)/(Math.pow(1+monthlyRate,months)-1);
     const totalPayable=emi*months,totalInterest=Math.max(0,totalPayable-principal);
+    if(![emi,totalPayable,totalInterest].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller loan amount.');return;}
     document.getElementById('emiMonthly').textContent=money.format(emi);
     document.getElementById('emiPrincipalResult').textContent=money.format(principal);
     document.getElementById('emiInterestResult').textContent=money.format(totalInterest);
@@ -67,6 +68,7 @@
     const months=years*12,monthlyRate=annualRate/1200,invested=contribution*months;
     const futureValue=monthlyRate===0?invested:contribution*((Math.pow(1+monthlyRate,months)-1)/monthlyRate)*(1+monthlyRate);
     const returns=Math.max(0,futureValue-invested);
+    if(![futureValue,invested,returns].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller SIP amount or period.');return;}
     document.getElementById('sipFutureValue').textContent=money.format(futureValue);
     document.getElementById('sipInvested').textContent=money.format(invested);
     document.getElementById('sipReturns').textContent=money.format(returns);
@@ -103,6 +105,7 @@
     if(!Number.isInteger(years)||years<1||years>50){showError('Tenure must be a whole number from 1 to 50 years.');return;}
     const maturity=principal*Math.pow(1+(annualRate/100)/4,4*years);
     const interest=Math.max(0,maturity-principal);
+    if(![maturity,interest].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller deposit amount.');return;}
     document.getElementById('fdMaturity').textContent=money.format(maturity);
     document.getElementById('fdPrincipalResult').textContent=money.format(principal);
     document.getElementById('fdInterest').textContent=money.format(interest);
@@ -143,6 +146,7 @@
       maturity+=installment*Math.pow(1+quarterlyRate,remainingMonths/3);
     }
     const deposits=installment*months,interest=Math.max(0,maturity-deposits);
+    if(![maturity,deposits,interest].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller instalment.');return;}
     document.getElementById('rdMaturity').textContent=money.format(maturity);
     document.getElementById('rdDeposits').textContent=money.format(deposits);
     document.getElementById('rdInterest').textContent=money.format(interest);
@@ -175,6 +179,7 @@
     if(gross<=0){fail('Monthly gross salary must be greater than zero.');return;}
     if(deductions<0){fail('Deductions cannot be negative.');return;}
     const takeHome=Math.max(0,gross-deductions);
+    if(![takeHome,gross*12,takeHome*12].every(Number.isFinite)){fail('These salary values are too large to calculate safely.');return;}
     document.getElementById('salaryTakeHome').textContent=money.format(takeHome);
     document.getElementById('salaryAnnualGross').textContent=money.format(gross*12);
     document.getElementById('salaryAnnualTakeHome').textContent=money.format(takeHome*12);
@@ -213,6 +218,7 @@
     const difference=finalPrice-cost;
     const margin=finalPrice===0?0:(difference/finalPrice)*100;
     const markup=cost===0?0:(difference/cost)*100;
+    if(![discountAmount,finalPrice,difference,margin,markup].every(Number.isFinite)){fail('These prices are too large to calculate safely. Please enter smaller values.');return;}
     document.getElementById('profitDiscountAmount').textContent=money.format(discountAmount);
     document.getElementById('profitFinalPrice').textContent=money.format(finalPrice);
     document.getElementById('profitMargin').textContent=percent(margin);
@@ -245,6 +251,7 @@
     if(!Number.isFinite(part)||!Number.isFinite(whole)){fail('Enter valid numeric values.');return;}
     if(whole===0){fail('Total / whole cannot be zero.');return;}
     const percentage=part/whole*100;
+    if(!Number.isFinite(percentage)){fail('These values produce a result that is too large. Please enter smaller values.');return;}
     document.getElementById('percentageValue').textContent=percentage.toFixed(2)+'%';
     document.getElementById('percentageRatio').textContent=part.toLocaleString('en-IN',{maximumFractionDigits:8})+' ÷ '+whole.toLocaleString('en-IN',{maximumFractionDigits:8});
     placeholder.hidden=true;output.hidden=false;
@@ -317,8 +324,8 @@
     if(raw.some(value=>value==='')){fail('Please fill in all three fields.');return;}
     const [held,attended,target]=raw.map(Number);
     if(![held,attended,target].every(Number.isFinite)){fail('Enter valid numeric values.');return;}
-    if(!Number.isInteger(held)||held<1){fail('Total classes held must be a whole number greater than zero.');return;}
-    if(!Number.isInteger(attended)||attended<0||attended>held){fail('Classes attended must be a whole number from zero up to total classes held.');return;}
+    if(!Number.isSafeInteger(held)||held<1){fail('Total classes held must be a whole number greater than zero.');return;}
+    if(!Number.isSafeInteger(attended)||attended<0||attended>held){fail('Classes attended must be a whole number from zero up to total classes held.');return;}
     if(target<=0||target>100){fail('Target attendance must be greater than 0% and no more than 100%.');return;}
     const current=attended/held*100;
     let guidance;
