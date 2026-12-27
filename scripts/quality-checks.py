@@ -138,6 +138,19 @@ if js.exists():
         if guard not in calculator_source:
             errors.append(f"emi-tool.js: missing numeric safety guard for {calculator}")
 
+compressor = ROOT / "image-compressor.html"
+if compressor.exists():
+    compressor_source = compressor.read_text(encoding="utf-8")
+    required_compressor_guards = {
+        "first compression pass for small images": "while(true){",
+        "96px minimum-size pass": "minScale=Math.min(1,96/longestSide)",
+        "final pass at minimum dimensions": "if(scale<=minScale)break;",
+        "output MIME validation": "minimum.type!==type",
+    }
+    for description, guard in required_compressor_guards.items():
+        if guard not in compressor_source:
+            errors.append(f"image-compressor.html: missing {description} guard")
+
 robots = ROOT / "robots.txt"
 if not robots.exists() or not re.search(r"(?im)^Disallow:\s*/\s*$", robots.read_text(encoding="utf-8")):
     errors.append("robots.txt must keep Disallow: / for the preview")
@@ -150,7 +163,7 @@ if sitemap.exists():
         errors.append(f"sitemap.xml is invalid XML: {exc}")
 
 print(f"HTML files checked: {len(html_files)}")
-print("Checks: local assets, duplicate IDs, mobile viewport, preview noindex, SEO description/canonical, JSON-LD syntax, JS syntax, calculator numeric guards, robots and sitemap.")
+print("Checks: local assets, duplicate IDs, mobile viewport, preview noindex, SEO description/canonical, JSON-LD syntax, JS syntax, calculator and image-compressor guards, robots and sitemap.")
 if errors:
     print("\n".join("FAIL: " + e for e in errors))
     sys.exit(1)
