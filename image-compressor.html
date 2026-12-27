@@ -71,9 +71,9 @@
 <p class="muted" style="font-size:12px">Content reviewed: 9 December 2026</p>\n</main>
 <footer><div class="wrap">© <span id="year"></span> TheMaxTool | <a href="./privacy.html">Privacy</a> | <a href="./disclaimer.html">Disclaimer</a> | <a href="./contact.html">Contact</a></div><nav class="category-footer" aria-label="Tool categories" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb"><a href="./pdf-tools-guide.html">PDF Tools</a><a href="./image-resize-and-format-guide.html">Image Tools</a><a href="./gst-calculator-guide.html">Finance Tools</a><a href="./json-base64-url-guide.html">Developer Tools</a></nav></footer>
 <script>
-const $=id=>document.getElementById(id);let sourceImage=null,outputUrl=null;
+const $=id=>document.getElementById(id);let sourceImage=null,outputUrl=null,sourceUrl=null,sourceLoadToken=0;
 $('year').textContent=new Date().getFullYear();
-$('file').addEventListener('change',()=>{sourceImage=null;if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;$('result').classList.remove('show');const f=$('file').files[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert('Please choose a JPG, PNG or WebP image.');$('file').value='';return;}const img=new Image();img.onload=()=>sourceImage=img;img.onerror=()=>alert('Could not read this image.');img.src=URL.createObjectURL(f);});
+$('file').addEventListener('change',()=>{const token=++sourceLoadToken;sourceImage=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;$('result').classList.remove('show');const f=$('file').files[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert('Please choose a JPG, PNG or WebP image.');$('file').value='';return;}const img=new Image();sourceUrl=URL.createObjectURL(f);img.onload=()=>{if(token!==sourceLoadToken)return;sourceImage=img;if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}};img.onerror=()=>{if(token!==sourceLoadToken)return;if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}alert('Could not read this image.');};img.src=sourceUrl;});
 function blobFrom(canvas,type,q){return new Promise(resolve=>canvas.toBlob(resolve,type,q));}
 $('compress').addEventListener('click',async()=>{
  const button=$('compress');
@@ -119,6 +119,6 @@ $('compress').addEventListener('click',async()=>{
  }catch(error){$('result').textContent='Compression failed: '+(error?.message||'Please try another image.');$('result').classList.add('show');}
  finally{button.disabled=false;button.textContent='Compress Image';}
 });
-$('reset').addEventListener('click',()=>{if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;sourceImage=null;$('file').value='';$('target').value='51200';$('format').value='image/jpeg';$('result').classList.remove('show');$('result').innerHTML='';});
+$('reset').addEventListener('click',()=>{sourceLoadToken++;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;sourceImage=null;$('file').value='';$('target').value='51200';$('format').value='image/jpeg';$('result').classList.remove('show');$('result').innerHTML='';});
 </script>
 </body></html>
