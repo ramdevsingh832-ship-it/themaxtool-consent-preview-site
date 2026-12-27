@@ -118,12 +118,25 @@ for asset in ROOT.iterdir():
     if asset.is_file() and asset.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.svg'} and asset.stat().st_size > 500_000:
         warnings.append(f'{asset}: image asset is larger than 500 KB ({asset.stat().st_size:,} bytes)')
 
-js = ROOT / 'emi-tool.js'
 js = ROOT / "emi-tool.js"
 if js.exists():
     result = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
     if result.returncode:
         errors.append("emi-tool.js syntax error: " + (result.stderr.strip() or result.stdout.strip()))
+    calculator_source = js.read_text(encoding="utf-8")
+    required_guards = {
+        "EMI": "totalPayable,totalInterest].every(Number.isFinite)",
+        "SIP": "futureValue,invested,returns].every(Number.isFinite)",
+        "FD": "maturity,interest].every(Number.isFinite)",
+        "RD": "maturity,deposits,interest].every(Number.isFinite)",
+        "Salary": "takeHome,gross*12,takeHome*12].every(Number.isFinite)",
+        "Profit": "discountAmount,finalPrice,difference,margin,markup].every(Number.isFinite)",
+        "Percentage": "Number.isFinite(percentage)",
+        "Attendance": "Number.isSafeInteger(held)",
+    }
+    for calculator, guard in required_guards.items():
+        if guard not in calculator_source:
+            errors.append(f"emi-tool.js: missing numeric safety guard for {calculator}")
 
 robots = ROOT / "robots.txt"
 if not robots.exists() or not re.search(r"(?im)^Disallow:\s*/\s*$", robots.read_text(encoding="utf-8")):
@@ -137,7 +150,7 @@ if sitemap.exists():
         errors.append(f"sitemap.xml is invalid XML: {exc}")
 
 print(f"HTML files checked: {len(html_files)}")
-print("Checks: local assets, duplicate IDs, mobile viewport, preview noindex, SEO description/canonical, JSON-LD syntax, JS syntax, robots and sitemap.")
+print("Checks: local assets, duplicate IDs, mobile viewport, preview noindex, SEO description/canonical, JSON-LD syntax, JS syntax, calculator numeric guards, robots and sitemap.")
 if errors:
     print("\n".join("FAIL: " + e for e in errors))
     sys.exit(1)
