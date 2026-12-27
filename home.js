@@ -71,7 +71,7 @@ words:['वर्ड काउंटर','शब्द, अक्षर और �
 function toolName(t){return currentLang==='hi'?(hiTools[t[4]]?.[0]||t[0]):t[0]}
 function toolDesc(t){return currentLang==='hi'?(hiTools[t[4]]?.[1]||t[3]):t[3]}
 
-let active='All',favs=JSON.parse(localStorage.getItem('tmt-favs')||'[]'),recent=JSON.parse(localStorage.getItem('tmt-recent')||'[]'),selectedFiles=[],latestBlob=null,latestFilename='themaxtool-output',libsLoaded=false,currentLang=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';
+let current='',active='All',favs=JSON.parse(localStorage.getItem('tmt-favs')||'[]'),recent=JSON.parse(localStorage.getItem('tmt-recent')||'[]'),selectedFiles=[],latestBlob=null,latestFilename='themaxtool-output',libsLoaded=false,currentLang=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';
 
 function renderRecent(){const wrap=$('recentWrap'),valid=recent.map(id=>tools.find(t=>t[4]===id)).filter(Boolean).slice(0,5);if(!valid.length){wrap.classList.add('hidden');return}wrap.classList.remove('hidden');wrap.innerHTML=`<span style="font-size:12px;color:var(--muted);align-self:center;font-weight:700">${currentLang==='hi'?'🕒 हाल ही में:':'🕒 Recent:'}</span>`+valid.map(t=>`<a class="recent-pill" href="${t[5]}" aria-label="Open ${toolName(t)}">${t[2]} ${toolName(t)}</a>`).join('')}
 
