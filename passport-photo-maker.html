@@ -113,7 +113,7 @@ footer{flex-direction:column}
   <a class="logo" href="./"><img src="./logo.svg" width="30" height="30" alt="TheMaxTool"><span>TheMaxTool</span></a>
   <div style="display:flex;gap:8px">
     <a href="./?tool=passport#tools" class="btn">Open Photo Maker</a>
-    <a href="./" class="btn primary">All 32 Tools →</a>
+    <a href="./" class="btn primary">All 32 Tools →</a><select id="pageLang" aria-label="Language" class="page-language"><option value="en">EN</option><option value="hi">हिन्दी</option></select>
   </div>
 </div></header>
 
@@ -297,5 +297,25 @@ const stopCropDrag=()=>{if(!drag)return;drag=null;build().catch(showBuildError)}
 $('cropCanvas').addEventListener('pointerup',stopCropDrag);$('cropCanvas').addEventListener('pointercancel',stopCropDrag);
 $('dlBtn').onclick=()=>{if(!outBlob)return;const url=URL.createObjectURL(outBlob),a=document.createElement('a');a.href=url;a.download='passport-sheet-themaxtool.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);if(window.gtag)gtag('event','file_downloaded',{tool_name:'passport_page'})};
 </script>
-</body>
+<style>.page-language{font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:inherit;max-width:90px}</style>
+<script>
+(()=>{
+ const lang=document.getElementById('pageLang');if(!lang)return;
+ const textPairs=[[".hero h1","Passport Size Photo Maker (Single, Name/Date & 4×6 / A4 Print Sheet)","पासपोर्ट साइज फोटो मेकर (सिंगल, नाम/तारीख और 4×6 / A4 शीट)"],[".hero .sub","Create a 413×531 px passport-style photo and arrange copies on 4×6 inch or A4 image sheets. Check the receiving form’s exact photo rules and print dimensions before use.","413×531 px पासपोर्ट फोटो बनाएं और 4×6 इंच या A4 शीट पर कॉपी लगाएं। उपयोग से पहले फॉर्म के फोटो नियम और प्रिंट साइज जांचें।"],["#cropReset","Reset crop","क्रॉप रीसेट करें"],[".crop-head span","Adjust Photo Crop","फोटो क्रॉप सेट करें"],[".crop-help","Drag the photo to reposition it. Use the slider to zoom in or out.","फोटो को खिसकाकर सही जगह रखें। स्लाइडर से ज़ूम करें।"],["#emptyTxt","Upload a portrait photo to generate your passport photo or print sheet instantly.","पासपोर्ट फोटो या प्रिंट शीट बनाने के लिए फोटो अपलोड करें।"],["#dlBtn","⬇ Download Ready Passport Photo / Sheet","⬇ तैयार पासपोर्ट फोटो / शीट डाउनलोड करें"]];
+ const labelEn=["Choose Photo (JPG, PNG, WebP)","Mode / Paper Size","Photos on Sheet","Name & Date Strip on Photo (Optional)","Cutting Border","Output Quality"],labelHi=["फोटो चुनें (JPG, PNG, WebP)","मोड / पेपर साइज","शीट पर फोटो की संख्या","फोटो पर नाम और तारीख (वैकल्पिक)","कटिंग बॉर्डर","आउटपुट क्वालिटी"];
+ const optionPairs=[["#sheet",["Single Photo (Online Form)","4x6 Inch (Print Sheet)","A4 Paper (Print Sheet)"],["सिंगल फोटो (ऑनलाइन फॉर्म)","4×6 इंच (प्रिंट शीट)","A4 पेपर (प्रिंट शीट)"]],["#border",["Yes","No"],["हाँ","नहीं"]],["#qual",["High JPEG Quality","Compact (Form Upload)"],["हाई JPEG क्वालिटी","कम साइज (फॉर्म अपलोड)"]]];
+ function apply(){
+  const hi=lang.value==='hi';document.documentElement.lang=hi?'hi':'en';
+  textPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(el)el.textContent=hi?hn:en;});
+  const labelSelector='label.f,.emi-field,.fields>label,label[for]';
+  document.querySelectorAll(labelSelector).forEach(el=>{
+   const all=Array.from(document.querySelectorAll(labelSelector)),index=all.indexOf(el),value=(hi?labelHi:labelEn)[index];if(!value)return;
+   const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());
+   if(node)node.textContent=value+' ';else{const span=el.querySelector('span');if(span)span.textContent=value;}
+  });
+  optionPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(!el)return;Array.from(el.options).forEach((o,i)=>{if(en[i]!==undefined)o.textContent=(hi?hn:en)[i];});});
+ }
+ lang.value=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';lang.addEventListener('change',()=>{localStorage.setItem('tmt-lang',lang.value);apply();});apply();
+})();
+</script></body>
 </html>
