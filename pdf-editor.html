@@ -190,7 +190,7 @@ body{overflow-x:hidden}
   <a class="logo" href="./"><img src="./logo.svg" width="32" height="32" style="border-radius:8px" alt="TheMaxTool logo">TheMax<span>Tool</span></a>
   <div style="display:flex;align-items:center;gap:10px">
     <span class="badge">✓ BROWSER-BASED • CLICK TEXT TO EDIT</span>
-    <a href="./" class="tbtn" style="text-decoration:none">← All Tools</a>
+    <select id="pageLang" aria-label="Language" class="page-language"><option value="en">EN</option><option value="hi">हिन्दी</option></select><a href="./" class="tbtn" style="text-decoration:none">← All Tools</a>
   </div>
 </header>
 
@@ -852,5 +852,25 @@ document.getElementById('applySaveBtn').onclick = async () => {
 <p>Need to prepare a document or image? Try the <a href="./image-to-pdf.html">Image to PDF</a> tool, reduce image size with the <a href="./image-compressor.html">Image Compressor</a>, or explore the <a href="./pdf-tools-guide.html">PDF tools guide</a>.</p>
 <p class="muted" style="font-size:12px">TheMaxTool PDF Editor · Browser-based document editing</p>
 </section><footer>© <span id="yr"></span> TheMaxTool • Free Browser PDF Editor • <a href="./privacy.html" style="color:var(--blue)">Privacy Policy</a><nav class="category-footer" aria-label="Tool categories" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb"><a href="./pdf-tools-guide.html">PDF Tools</a><a href="./image-resize-and-format-guide.html">Image Tools</a><a href="./gst-calculator-guide.html">Finance Tools</a><a href="./json-base64-url-guide.html">Developer Tools</a></nav></footer>
-</body>
+<style>.page-language{font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:inherit;max-width:90px}</style>
+<script>
+(()=>{
+ const lang=document.getElementById('pageLang');if(!lang)return;
+ const textPairs=[[".badge","✓ BROWSER-BASED • CLICK TEXT TO EDIT","✓ ब्राउज़र में काम करता है • टेक्स्ट पर क्लिक करके एडिट करें"],["#btnText","Edit / Add Text","टेक्स्ट एडिट / जोड़ें"],["#btnSign","Add Sign / Image","सिग्नेचर / इमेज जोड़ें"],["#btnWhite","Whiteout","सफेद बॉक्स"],["#btnHigh","Highlight","हाइलाइट"],["#applySaveBtn","✓ Apply Changes & Download PDF","✓ बदलाव लागू करें और PDF डाउनलोड करें"],["#uploadBox h1","Free Online PDF Editor","मुफ्त ऑनलाइन PDF एडिटर"],["#uploadBox p","Select detected PDF text to cover it with a white box and place replacement text, add new text, insert a signature image, highlight or add a whiteout shape. Processing runs in your browser.","PDF का टेक्स्ट चुनकर बदलें, नया टेक्स्ट जोड़ें, सिग्नेचर लगाएं या हाइलाइट करें। प्रोसेसिंग आपके ब्राउज़र में होती है।"],[".upload-btn","Choose PDF File","PDF फाइल चुनें"],["#modeHint","💡 Tip: Click on any existing text inside the PDF to edit it directly, or click empty space to add new text.","💡 सुझाव: PDF में मौजूद टेक्स्ट एडिट करने के लिए उस पर क्लिक करें या खाली जगह पर क्लिक करके नया टेक्स्ट जोड़ें।"]];
+ const labelEn=[],labelHi=[];
+ const optionPairs=[];
+ function apply(){
+  const hi=lang.value==='hi';document.documentElement.lang=hi?'hi':'en';
+  textPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(el)el.textContent=hi?hn:en;});
+  const labelSelector='label.f,.emi-field,.fields>label,label[for]';
+  document.querySelectorAll(labelSelector).forEach(el=>{
+   const all=Array.from(document.querySelectorAll(labelSelector)),index=all.indexOf(el),value=(hi?labelHi:labelEn)[index];if(!value)return;
+   const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());
+   if(node)node.textContent=value+' ';else{const span=el.querySelector('span');if(span)span.textContent=value;}
+  });
+  optionPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(!el)return;Array.from(el.options).forEach((o,i)=>{if(en[i]!==undefined)o.textContent=(hi?hn:en)[i];});});
+ }
+ lang.value=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';lang.addEventListener('change',()=>{localStorage.setItem('tmt-lang',lang.value);apply();});apply();
+})();
+</script></body>
 </html>
