@@ -163,6 +163,18 @@ function handleFavouriteClick(e){
 }
 $('popularGrid').onclick=handleFavouriteClick;
 $('toolGroups').onclick=handleFavouriteClick;
+function trackRecentTool(e){
+ const link=e.target.closest('.card-link, .recent-pill');
+ if(!link)return;
+ const href=link.getAttribute('href');
+ const tool=tools.find(t=>t[5]===href);
+ if(!tool)return;
+ recent=[tool[4],...recent.filter(id=>id!==tool[4])].slice(0,5);
+ localStorage.setItem('tmt-recent',JSON.stringify(recent));
+}
+$('popularGrid').addEventListener('click',trackRecentTool);
+$('toolGroups').addEventListener('click',trackRecentTool);
+$('recentWrap').addEventListener('click',trackRecentTool);
 $('cats').onclick=e=>{let b=e.target.closest('[data-cat]');if(b){active=b.dataset.cat;render()}};
 
 /* Favourite clicks are handled by the delegated listeners on popularGrid and toolGroups. */
