@@ -29,6 +29,7 @@
     const monthlyRate=annualRate/1200;
     const emi=monthlyRate===0?principal/months:principal*monthlyRate*Math.pow(1+monthlyRate,months)/(Math.pow(1+monthlyRate,months)-1);
     const totalPayable=emi*months,totalInterest=Math.max(0,totalPayable-principal);
+    if(![emi,totalPayable,totalInterest].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller loan amount.');return;}
     document.getElementById('emiMonthly').textContent=money.format(emi);
     document.getElementById('emiPrincipalResult').textContent=money.format(principal);
     document.getElementById('emiInterestResult').textContent=money.format(totalInterest);
@@ -67,6 +68,7 @@
     const months=years*12,monthlyRate=annualRate/1200,invested=contribution*months;
     const futureValue=monthlyRate===0?invested:contribution*((Math.pow(1+monthlyRate,months)-1)/monthlyRate)*(1+monthlyRate);
     const returns=Math.max(0,futureValue-invested);
+    if(![futureValue,invested,returns].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller SIP amount or period.');return;}
     document.getElementById('sipFutureValue').textContent=money.format(futureValue);
     document.getElementById('sipInvested').textContent=money.format(invested);
     document.getElementById('sipReturns').textContent=money.format(returns);
@@ -103,6 +105,7 @@
     if(!Number.isInteger(years)||years<1||years>50){showError('Tenure must be a whole number from 1 to 50 years.');return;}
     const maturity=principal*Math.pow(1+(annualRate/100)/4,4*years);
     const interest=Math.max(0,maturity-principal);
+    if(![maturity,interest].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller deposit amount.');return;}
     document.getElementById('fdMaturity').textContent=money.format(maturity);
     document.getElementById('fdPrincipalResult').textContent=money.format(principal);
     document.getElementById('fdInterest').textContent=money.format(interest);
@@ -143,6 +146,7 @@
       maturity+=installment*Math.pow(1+quarterlyRate,remainingMonths/3);
     }
     const deposits=installment*months,interest=Math.max(0,maturity-deposits);
+    if(![maturity,deposits,interest].every(Number.isFinite)){showError('These values are too large to calculate safely. Please enter a smaller instalment.');return;}
     document.getElementById('rdMaturity').textContent=money.format(maturity);
     document.getElementById('rdDeposits').textContent=money.format(deposits);
     document.getElementById('rdInterest').textContent=money.format(interest);
@@ -175,6 +179,7 @@
     if(gross<=0){fail('Monthly gross salary must be greater than zero.');return;}
     if(deductions<0){fail('Deductions cannot be negative.');return;}
     const takeHome=Math.max(0,gross-deductions);
+    if(![takeHome,gross*12,takeHome*12].every(Number.isFinite)){fail('These salary values are too large to calculate safely.');return;}
     document.getElementById('salaryTakeHome').textContent=money.format(takeHome);
     document.getElementById('salaryAnnualGross').textContent=money.format(gross*12);
     document.getElementById('salaryAnnualTakeHome').textContent=money.format(takeHome*12);
@@ -213,6 +218,7 @@
     const difference=finalPrice-cost;
     const margin=finalPrice===0?0:(difference/finalPrice)*100;
     const markup=cost===0?0:(difference/cost)*100;
+    if(![discountAmount,finalPrice,difference,margin,markup].every(Number.isFinite)){fail('These prices are too large to calculate safely. Please enter smaller values.');return;}
     document.getElementById('profitDiscountAmount').textContent=money.format(discountAmount);
     document.getElementById('profitFinalPrice').textContent=money.format(finalPrice);
     document.getElementById('profitMargin').textContent=percent(margin);
@@ -245,6 +251,7 @@
     if(!Number.isFinite(part)||!Number.isFinite(whole)){fail('Enter valid numeric values.');return;}
     if(whole===0){fail('Total / whole cannot be zero.');return;}
     const percentage=part/whole*100;
+    if(!Number.isFinite(percentage)){fail('These values produce a result that is too large. Please enter smaller values.');return;}
     document.getElementById('percentageValue').textContent=percentage.toFixed(2)+'%';
     document.getElementById('percentageRatio').textContent=part.toLocaleString('en-IN',{maximumFractionDigits:8})+' ÷ '+whole.toLocaleString('en-IN',{maximumFractionDigits:8});
     placeholder.hidden=true;output.hidden=false;
@@ -317,8 +324,8 @@
     if(raw.some(value=>value==='')){fail('Please fill in all three fields.');return;}
     const [held,attended,target]=raw.map(Number);
     if(![held,attended,target].every(Number.isFinite)){fail('Enter valid numeric values.');return;}
-    if(!Number.isInteger(held)||held<1){fail('Total classes held must be a whole number greater than zero.');return;}
-    if(!Number.isInteger(attended)||attended<0||attended>held){fail('Classes attended must be a whole number from zero up to total classes held.');return;}
+    if(!Number.isSafeInteger(held)||held<1){fail('Total classes held must be a whole number greater than zero.');return;}
+    if(!Number.isSafeInteger(attended)||attended<0||attended>held){fail('Classes attended must be a whole number from zero up to total classes held.');return;}
     if(target<=0||target>100){fail('Target attendance must be greater than 0% and no more than 100%.');return;}
     const current=attended/held*100;
     let guidance;
@@ -356,15 +363,53 @@
 (() => {const f=document.getElementById('wordsnumForm');if(!f)return;const ones=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];function under100(n){return n<20?ones[n]:tens[Math.floor(n/10)]+(n%10?' '+ones[n%10]:'');}function words(n){if(n<100)return under100(n);if(n<1000)return ones[Math.floor(n/100)]+' hundred'+(n%100?' '+words(n%100):'');for(const [v,label] of [[10000000,'crore'],[100000,'lakh'],[1000,'thousand']])if(n>=v){const q=Math.floor(n/v),r=n%v;return words(q)+' '+label+(r?' '+words(r):'');}return '';}f.addEventListener('submit',e=>{e.preventDefault();const v=Number(document.getElementById('wordsAmount').value);if(!Number.isFinite(v)||Math.abs(v)>9999999999){alert('Enter a valid amount up to 999 crore.');return;}const paise=Math.round(Math.abs(v)*100),rupees=Math.floor(paise/100),p=paise%100;let out=(v<0?'minus ':'')+(rupees?words(rupees)+' rupees':'zero rupees')+(p?' and '+words(p)+' paise':' only');document.getElementById('wordsOutput').textContent=out.charAt(0).toUpperCase()+out.slice(1);document.getElementById('wordsResult').hidden=false;});document.getElementById('wordsCopy').onclick=()=>navigator.clipboard?.writeText(document.getElementById('wordsOutput').textContent);})();
 (() => {const btn=document.getElementById('unitConvert');if(!btn)return;btn.onclick=()=>{const v=Number(document.getElementById('unitValue').value),t=document.getElementById('unitType').value;if(!Number.isFinite(v)){alert('Enter a valid number.');return;}const f={'kg-g':x=>x*1000,'g-kg':x=>x/1000,'km-m':x=>x*1000,'m-cm':x=>x*100,'cm-mm':x=>x*10,'ton-kg':x=>x*1000,'c-f':x=>x*9/5+32,'f-c':x=>(x-32)*5/9}[t];document.getElementById('unitOutput').textContent=f(v).toLocaleString('en-IN',{maximumFractionDigits:8});};})();
 (() => {const fileInput=document.getElementById('imgFile');if(!fileInput)return;let image=null;fileInput.addEventListener('change',()=>{const file=fileInput.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Choose a supported image file.');return;}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{image=img;document.getElementById('imgPreview').textContent=img.naturalWidth+' × '+img.naturalHeight+' pixels ready to convert.';URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);alert('Unable to read this image.');};img.src=url;});document.getElementById('imgConvert').onclick=()=>{if(!image){alert('Choose an image first.');return;}const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);const type=document.getElementById('imgFormat').value;canvas.toBlob(blob=>{if(!blob){alert('Conversion failed.');return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='converted-image.'+(type==='image/png'?'png':'jpg');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},type,type==='image/jpeg'?0.92:undefined);};})();
+/* Standalone image-resizer convenience presets. */
+(() => {
+ const width=document.getElementById('resizeWidth'),height=document.getElementById('resizeHeight');
+ if(!width||!height)return;
+ document.querySelectorAll('.resize-preset').forEach(button=>button.addEventListener('click',()=>{
+  width.value=button.dataset.width;height.value=button.dataset.height;
+  const keep=document.getElementById('resizeKeep');if(keep)keep.checked=false;
+ }));
+})();
 /* Batch image and password tools */
 (() => {const file=document.getElementById('resizeFile');if(!file)return;let img=null;file.onchange=()=>{const f=file.files?.[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{img=i;document.getElementById('resizeWidth').value=i.naturalWidth;document.getElementById('resizeHeight').value=i.naturalHeight;document.getElementById('resizeInfo').textContent=i.naturalWidth+' × '+i.naturalHeight+' px loaded';URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);alert('Could not read image.')};i.src=u;};document.getElementById('resizeGo').onclick=()=>{if(!img){alert('Choose an image first.');return;}let w=Number(document.getElementById('resizeWidth').value),h=Number(document.getElementById('resizeHeight').value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>12000||h>12000){alert('Enter dimensions between 1 and 12000 pixels.');return;}if(document.getElementById('resizeKeep').checked){const ratio=img.naturalWidth/img.naturalHeight;if(w/h>ratio)w=Math.round(h*ratio);else h=Math.round(w/ratio);}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(b=>{if(!b){alert('Resize failed.');return;}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='resized-image.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);document.getElementById('resizeInfo').textContent=w+' × '+h+' px · '+(b.size/1024).toFixed(1)+' KB';},'image/png');};})();
-(() => {const file=document.getElementById('sigFile');if(!file)return;let img=null;file.onchange=()=>{const f=file.files?.[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{img=i;document.getElementById('sigInfo').textContent=i.naturalWidth+' × '+i.naturalHeight+' px loaded';URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);alert('Could not read image.')};i.src=u;};document.getElementById('sigGo').onclick=()=>{if(!img){alert('Choose an image first.');return;}const w=Number(document.getElementById('sigWidth').value),h=Number(document.getElementById('sigHeight').value),q=Number(document.getElementById('sigQuality').value)/100;if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>5000||h>5000){alert('Enter valid dimensions up to 5000 px.');return;}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(b=>{if(!b){alert('Resize failed.');return;}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='resized-signature.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);document.getElementById('sigInfo').textContent=w+' × '+h+' px · '+(b.size/1024).toFixed(1)+' KB';},'image/jpeg',q);};})();
+(() => {
+ const file=document.getElementById('sigFile');if(!file)return;
+ const width=document.getElementById('sigWidth'),height=document.getElementById('sigHeight'),background=document.getElementById('sigBackground'),quality=document.getElementById('sigQuality'),info=document.getElementById('sigInfo');
+ let img=null,sourceUrl=null,previewUrl=null;
+ document.querySelectorAll('.sig-preset').forEach(button=>button.addEventListener('click',()=>{width.value=button.dataset.width;height.value=button.dataset.height;}));
+ file.onchange=()=>{
+  img=null;if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}
+  const f=file.files?.[0];if(!f){info.textContent='Choose a signature image to begin.';return;}
+  const image=new Image();sourceUrl=URL.createObjectURL(f);
+  image.onload=()=>{img=image;info.textContent=image.naturalWidth+' × '+image.naturalHeight+' px loaded';if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}};
+  image.onerror=()=>{if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}info.textContent='Could not read image.'};
+  image.src=sourceUrl;
+ };
+ document.getElementById('sigGo').onclick=()=>{
+  if(!img){info.textContent='Choose an image first.';return;}
+  const w=Number(width.value),h=Number(height.value),q=Number(quality.value)/100,isTransparent=background.value==='transparent';
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>5000||h>5000){info.textContent='Enter valid dimensions up to 5000 px.';return;}
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');if(!ctx){info.textContent='Canvas is unavailable in this browser.';return;}
+  if(!isTransparent){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
+  const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight),drawWidth=img.naturalWidth*scale,drawHeight=img.naturalHeight*scale;
+  ctx.drawImage(img,(w-drawWidth)/2,(h-drawHeight)/2,drawWidth,drawHeight);
+  const type=isTransparent?'image/png':'image/jpeg';
+  canvas.toBlob(blob=>{
+   if(!blob){info.textContent='Resize failed.';return;}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=isTransparent?'resized-signature.png':'resized-signature.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   info.replaceChildren();if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);const preview=document.createElement('img');preview.src=previewUrl;preview.alt='Resized signature preview';preview.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain;margin:10px auto;background:repeating-conic-gradient(#eee 0% 25%,white 0% 50%) 50%/16px 16px;border:1px solid #ddd';info.append(preview,document.createTextNode(w+' × '+h+' px · '+(blob.size/1024).toFixed(1)+' KB · proportions preserved'));
+  },type,isTransparent?undefined:q);
+ };
+})();;
 (() => {const btn=document.getElementById('passGenerate');if(!btn)return;btn.onclick=()=>{const n=Number(document.getElementById('passLength').value);if(!Number.isInteger(n)||n<8||n>128){alert('Choose a length from 8 to 128.');return;}const sets=[];if(document.getElementById('passUpper').checked)sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');if(document.getElementById('passLower').checked)sets.push('abcdefghijklmnopqrstuvwxyz');if(document.getElementById('passNumbers').checked)sets.push('0123456789');if(document.getElementById('passSymbols').checked)sets.push('!@#$%^&*()-_=+[]{};:,.?');if(!sets.length){alert('Select at least one character type.');return;}const pool=sets.join('');const random=max=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max;};let out=sets.map(s=>s[random(s.length)]).join('');while(out.length<n)out+=pool[random(pool.length)];out=out.split('');for(let i=out.length-1;i>0;i--){const k=random(i+1);[out[i],out[k]]=[out[k],out[i]];}document.getElementById('passOutput').value=out.join('');};document.getElementById('passCopy').onclick=()=>navigator.clipboard?.writeText(document.getElementById('passOutput').value);})();
 
 /* Lazy-load browser PDF libraries only when a PDF tool is used. */
 function loadScriptOnce(src,ready){return new Promise((resolve,reject)=>{if(ready()){resolve();return;}let s=document.querySelector('script[data-tool-src="'+src+'"]');if(!s){s=document.createElement('script');s.src=src;s.async=true;s.dataset.toolSrc=src;document.head.appendChild(s);}s.addEventListener('load',()=>ready()?resolve():reject(new Error('Library unavailable')),{once:true});s.addEventListener('error',()=>reject(new Error('Library download failed')),{once:true});});}
-function loadPdfLib(){return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',()=>!!window.PDFLib);}
-function loadPdfJs(){return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';});}
+function loadPdfLib(){return loadScriptOnce('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',()=>!!window.PDFLib);}
+function loadPdfJs(){return loadScriptOnce('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',()=>!!window.pdfjsLib).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';});}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function downloadPdf(bytes,name){downloadBlob(new Blob([bytes],{type:'application/pdf'}),name);}
 
@@ -395,9 +440,26 @@ function imagePreviewCard(file,index,files,host,refresh){
  add('↑',()=>{if(index>0){[files[index-1],files[index]]=[files[index],files[index-1]];refresh()}});add('↓',()=>{if(index<files.length-1){[files[index+1],files[index]]=[files[index],files[index+1]];refresh()}});add('↻',()=>{file.__rotation=((file.__rotation||0)+90)%360;refresh()});add('Remove',()=>{files.splice(index,1);refresh()});card.appendChild(bar);host.appendChild(card);
 }
 async function rotatedImageBlob(file){
- const angle=((file.__rotation||0)%360+360)%360;if(!angle)return file;
- const url=URL.createObjectURL(file);
- try{return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const swap=angle===90||angle===270,c=document.createElement('canvas');c.width=swap?image.naturalHeight:image.naturalWidth;c.height=swap?image.naturalWidth:image.naturalHeight;const ctx=c.getContext('2d');ctx.translate(c.width/2,c.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(image,-image.naturalWidth/2,-image.naturalHeight/2);c.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not rotate image')),(file.type==='image/png'?'image/png':'image/jpeg'),.94)};image.onerror=()=>reject(new Error('Could not read image'));image.src=url})}finally{URL.revokeObjectURL(url)}
+ const angle=((file.__rotation||0)%360+360)%360;
+ let source=null,ownedBitmap=false;
+ try{
+  if(typeof createImageBitmap==='function'){
+   try{source=await createImageBitmap(file,{imageOrientation:'from-image'});ownedBitmap=true;}catch(_){source=null;}
+  }
+  if(!source){
+   const url=URL.createObjectURL(file);
+   try{source=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Could not read image.'));image.src=url;});}
+   finally{URL.revokeObjectURL(url);}
+  }
+  const swap=angle===90||angle===270;
+  const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
+  if(!width||!height)throw new Error('Image dimensions could not be read.');
+  const canvas=document.createElement('canvas');canvas.width=swap?height:width;canvas.height=swap?width:height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas is unavailable in this browser.');
+  ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(source,-width/2,-height/2,width,height);
+  const type=file.type==='image/png'?'image/png':'image/jpeg';
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not normalize image orientation.')),type,.94));
+ }finally{if(ownedBitmap&&source)source.close();}
 }
 
 async function loadPreviewPdf(file){await loadPdfLib();await loadPdfJs();const doc=await loadPdfForStandalone(file),pdf=await pdfjsLib.getDocument({data:await doc.save()}).promise;return {doc,pdf};}
@@ -419,7 +481,65 @@ function liveBadge(host){const b=document.createElement('div');b.textContent='LI
 (() => {const b=document.getElementById('splitGo'),input=document.getElementById('splitFile'),range=document.getElementById('splitPages'),info=document.getElementById('splitInfo');if(!b||!input||!range||!info)return;let pdf=null,selected=new Set(),token=0;function sync(){range.value=[...selected].sort((a,b)=>a-b).join(',');info.querySelectorAll('[data-page]').forEach(el=>{const n=Number(el.dataset.page);el.style.outline=selected.has(n)?'3px solid #4f46e5':'none';el.style.background=selected.has(n)?'#eef2ff':'white'});}async function draw(){const t=++token;info.replaceChildren();const badge=liveBadge(info),grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px';info.appendChild(grid);if(!pdf){badge.remove();return;}for(let n=1;n<=pdf.numPages;n++){if(t!==token)return;const card=document.createElement('button');card.type='button';card.dataset.page=n;card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:7px;text-align:left';const label=document.createElement('div');label.textContent='Loading page '+n+'…';label.style.cssText='font-size:12px;color:#64748b';card.appendChild(label);grid.appendChild(card);card.onclick=()=>{selected.has(n)?selected.delete(n):selected.add(n);sync()};try{const page=await pdf.getPage(n),canvas=await renderPdfThumb(page);card.insertBefore(canvas,label);label.textContent='Page '+n;}catch(e){label.textContent='Preview unavailable';}}sync();}input.addEventListener('change',async()=>{selected.clear();range.value='';info.textContent='Loading page previews…';if(!input.files?.[0])return;try{const loaded=await loadPreviewPdf(input.files[0]);pdf=loaded.pdf;selected.add(1);await draw();}catch(e){pdf=null;info.textContent=e.message||'Could not preview PDF.';}});range.addEventListener('input',()=>{selected.clear();for(const part of range.value.split(',')){const m=/^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);if(m){const a=Number(m[1]),z=Number(m[2]||m[1]);for(let n=a;n<=z;n++)selected.add(n)}}sync()});b.onclick=async()=>{const file=input.files?.[0],spec=range.value.trim();if(!file||!spec){info.textContent='Choose a PDF and select pages.';return;}try{await loadPdfLib();const src=await loadPdfForStandalone(file),ids=[],seen=new Set();for(const part of spec.split(',')){const m=/^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);if(!m)throw new Error('Invalid page range: '+part);const a=Number(m[1]),z=Number(m[2]||m[1]);if(a<1||z<a||z>src.getPageCount())throw new Error('Page range outside PDF.');for(let n=a;n<=z;n++){if(!seen.has(n)){seen.add(n);ids.push(n-1)}}}const out=await PDFLib.PDFDocument.create(),pages=await out.copyPages(src,ids);pages.forEach(p=>out.addPage(p));downloadPdf(await out.save(),'split-pages.pdf');}catch(e){info.textContent=e.message||'Could not split PDF.';}};})();
 (() => {const b=document.getElementById('rotateGo'),input=document.getElementById('rotateFile'),angle=document.getElementById('rotateAngle'),info=document.getElementById('rotateInfo');if(!b||!input||!angle||!info)return;let pages=[],basePdf=null,token=0;async function draw(){const t=++token;info.replaceChildren();liveBadge(info);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px';info.appendChild(grid);for(let i=0;i<pages.length;i++){if(t!==token)return;const card=document.createElement('div');card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:7px';const label=document.createElement('div');label.textContent='Loading page '+(i+1)+'…';label.style.cssText='font-size:12px;color:#64748b';card.appendChild(label);grid.appendChild(card);try{const canvas=await renderPdfThumb(pages[i],.34);canvas.style.transform='rotate('+Number(angle.value)+'deg)';card.insertBefore(canvas,label);label.textContent='Page '+(i+1);}catch(e){label.textContent='Preview unavailable';}}}input.addEventListener('change',async()=>{pages=[];if(!input.files?.[0]){info.textContent='Choose a PDF.';return;}info.textContent='Loading previews…';try{const loaded=await loadPreviewPdf(input.files[0]);for(let n=1;n<=loaded.pdf.numPages;n++)pages.push(await loaded.pdf.getPage(n));await draw();}catch(e){info.textContent=e.message||'Could not preview PDF.';}});angle.addEventListener('change',()=>{info.querySelectorAll('canvas').forEach(c=>c.style.transform='rotate('+Number(angle.value)+'deg)')});b.onclick=async()=>{if(!input.files?.[0]){info.textContent='Choose a PDF first.';return;}try{await loadPdfLib();const doc=await loadPdfForStandalone(input.files[0]),deg=Number(angle.value);doc.getPages().forEach(p=>p.setRotation(PDFLib.degrees((p.getRotation().angle+deg)%360)));downloadPdf(await doc.save(),'rotated.pdf');}catch(e){info.textContent=e.message||'Could not rotate PDF.';}};})();
 (() => {const input=document.getElementById('imgPdfFiles'),button=document.getElementById('imgPdfGo'),info=document.getElementById('imgPdfInfo');if(!button||!input||!info)return;let files=[];function draw(){info.replaceChildren();const badge=document.createElement('div');badge.textContent='LIVE PREVIEW';badge.style.cssText='font-weight:800;color:#4f46e5;margin:4px 0 10px';info.appendChild(badge);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';info.appendChild(grid);files.forEach((file,index)=>imagePreviewCard(file,index,files,grid,draw));if(!files.length)info.textContent='No images selected.';}input.addEventListener('change',()=>{files=[...(input.files||[])];draw()});button.onclick=async()=>{if(!files.length){info.textContent='Choose at least one JPG or PNG image.';return;}try{await loadPdfLib();const doc=await PDFLib.PDFDocument.create();for(const file of files){const source=await rotatedImageBlob(file),bytes=await source.arrayBuffer(),img=file.type==='image/png'?await doc.embedPng(bytes):await doc.embedJpg(bytes),page=doc.addPage([img.width,img.height]);page.drawImage(img,{x:0,y:0,width:img.width,height:img.height});}downloadPdf(await doc.save(),'images.pdf');info.textContent=files.length+' image(s) added to PDF.';}catch(err){info.textContent=err.message||'Could not create PDF. Use valid JPG or PNG files.';}};})();
-(() => {const b=document.getElementById('toJpgGo'),input=document.getElementById('toJpgFile'),scaleInput=document.getElementById('toJpgScale'),info=document.getElementById('toJpgInfo');if(!b||!input||!info)return;let pdf=null,token=0;async function draw(){const t=++token;info.replaceChildren();liveBadge(info);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';info.appendChild(grid);for(let n=1;n<=pdf.numPages;n++){if(t!==token)return;const card=document.createElement('div');card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:8px';const label=document.createElement('div');label.textContent='Loading page '+n+'…';label.style.cssText='font-size:12px;color:#64748b;margin:5px 0';card.appendChild(label);grid.appendChild(card);try{const page=await pdf.getPage(n),canvas=await renderPdfThumb(page);card.insertBefore(canvas,label);label.textContent='Page '+n;const dl=document.createElement('button');dl.type='button';dl.textContent='Download JPG';dl.style.cssText='margin-top:6px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;background:white';dl.onclick=async()=>{const factor=Math.min(3,Math.max(.5,Number(scaleInput.value)||1.5)),vp=page.getViewport({scale:factor}),out=document.createElement('canvas');out.width=Math.ceil(vp.width);out.height=Math.ceil(vp.height);await page.render({canvasContext:out.getContext('2d'),viewport:vp}).promise;out.toBlob(blob=>blob&&downloadBlob(blob,'page-'+n+'.jpg'),'image/jpeg',.92)};card.appendChild(dl);}catch(e){label.textContent='Preview unavailable';}}}input.addEventListener('change',async()=>{pdf=null;if(!input.files?.[0]){info.textContent='Choose a PDF.';return;}info.textContent='Loading page previews…';try{const loaded=await loadPreviewPdf(input.files[0]);pdf=loaded.pdf;await draw();}catch(e){info.textContent=e.message||'Could not preview PDF.';}});b.onclick=async()=>{if(!pdf){info.textContent='Choose a PDF and wait for its previews.';return;}info.textContent='Use the Download JPG button under each page preview.';};})();
+(() => {
+ const b=document.getElementById('toJpgGo'),input=document.getElementById('toJpgFile'),scaleInput=document.getElementById('toJpgScale'),info=document.getElementById('toJpgInfo');
+ if(!b||!input||!info)return;
+ let pdf=null,token=0,status=null;
+ async function draw(){
+  const t=++token;info.replaceChildren();liveBadge(info);
+  status=document.createElement('p');status.className='emi-placeholder';status.textContent='Preparing all page previews…';info.appendChild(status);
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';info.appendChild(grid);
+  for(let n=1;n<=pdf.numPages;n++){
+   if(t!==token)return;
+   const card=document.createElement('div');card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:8px';
+   const label=document.createElement('div');label.textContent='Loading page '+n+'…';label.style.cssText='font-size:12px;color:#64748b;margin:5px 0';card.appendChild(label);grid.appendChild(card);
+   try{
+    const page=await pdf.getPage(n),canvas=await renderPdfThumb(page);card.insertBefore(canvas,label);label.textContent='Page '+n;
+    const dl=document.createElement('button');dl.type='button';dl.textContent='Download JPG';dl.style.cssText='margin-top:6px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;background:white';
+    dl.onclick=async()=>{
+     const factor=Math.min(3,Math.max(.5,Number(scaleInput.value)||1.5)),vp=page.getViewport({scale:factor}),out=document.createElement('canvas');
+     out.width=Math.ceil(vp.width);out.height=Math.ceil(vp.height);
+     await page.render({canvasContext:out.getContext('2d'),viewport:vp}).promise;
+     out.toBlob(blob=>{if(blob)downloadBlob(blob,'page-'+n+'.jpg');out.width=out.height=1;},'image/jpeg',.92);
+    };
+    card.appendChild(dl);
+   }catch(err){label.textContent='Preview unavailable';}
+  }
+  if(status)status.textContent='All '+pdf.numPages+' page(s) are ready. Download a page separately or use Download All JPGs (ZIP).';
+ }
+ input.addEventListener('change',async()=>{
+  token++;pdf=null;b.disabled=true;
+  if(!input.files?.[0]){info.textContent='Choose a PDF.';return;}
+  info.textContent='Loading page previews…';
+  try{const loaded=await loadPreviewPdf(input.files[0]);pdf=loaded.pdf;b.disabled=false;await draw();}
+  catch(err){info.textContent=err.message||'Could not preview PDF.';}
+ });
+ b.onclick=async()=>{
+  if(!pdf){info.textContent='Choose a PDF and wait for its page previews.';return;}
+  const activePdf=pdf; b.disabled=true;
+  if(status)status.textContent='Preparing JPG files for the ZIP…';
+  try{
+   await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+   const zip=new JSZip(),factor=Math.min(3,Math.max(.5,Number(scaleInput.value)||1.5));
+   for(let n=1;n<=activePdf.numPages;n++){
+    if(status)status.textContent='Converting page '+n+' of '+activePdf.numPages+'…';
+    const page=await activePdf.getPage(n),vp=page.getViewport({scale:factor}),canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+    await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
+    canvas.width=canvas.height=1;
+    if(!blob)throw new Error('Could not convert page '+n+' to JPG.');
+    zip.file('page-'+String(n).padStart(3,'0')+'.jpg',blob);
+   }
+   if(status)status.textContent='Creating ZIP archive…';
+   const archive=await zip.generateAsync({type:'blob'});
+   downloadBlob(archive,'pdf-pages-themaxtool.zip');
+   if(status)status.textContent='All '+activePdf.numPages+' JPG page(s) downloaded in one ZIP file.';
+  }catch(err){if(status)status.textContent=err.message||'Could not create the ZIP. You can still download pages individually.';}
+  finally{b.disabled=false;}
+ };
+ b.disabled=true;
+})();;
 /* QR generator using a browser-side QRCode library. */
 (() => {
   const form=document.getElementById('qrForm');

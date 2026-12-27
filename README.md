@@ -10,4 +10,4 @@ Temporary GitHub Pages preview for TheMaxTool. Preview URL: https://ramdevsingh8
 
 ## Phase A
 
-The homepage groups the existing 32 tools into five categories and provides direct category landing pages. Tool implementation files and their client-side processing logic were not changed. The Open Graph metadata points to `og-image.png` (1200 × 630 PNG). Ensure this asset is present at the repository root before treating social-preview image delivery as complete.
+The homepage groups the existing 32 tools into five categories and provides direct category landing pages. Tool implementation files and their client-side processing logic were not changed. The Open Graph metadata points to `og-image.jpg` (1200 × 630). This asset is present at the repository root. Keep social-preview image URLs aligned with the actual asset filename.
