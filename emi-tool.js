@@ -440,9 +440,26 @@ function imagePreviewCard(file,index,files,host,refresh){
  add('↑',()=>{if(index>0){[files[index-1],files[index]]=[files[index],files[index-1]];refresh()}});add('↓',()=>{if(index<files.length-1){[files[index+1],files[index]]=[files[index],files[index+1]];refresh()}});add('↻',()=>{file.__rotation=((file.__rotation||0)+90)%360;refresh()});add('Remove',()=>{files.splice(index,1);refresh()});card.appendChild(bar);host.appendChild(card);
 }
 async function rotatedImageBlob(file){
- const angle=((file.__rotation||0)%360+360)%360;if(!angle)return file;
- const url=URL.createObjectURL(file);
- try{return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const swap=angle===90||angle===270,c=document.createElement('canvas');c.width=swap?image.naturalHeight:image.naturalWidth;c.height=swap?image.naturalWidth:image.naturalHeight;const ctx=c.getContext('2d');ctx.translate(c.width/2,c.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(image,-image.naturalWidth/2,-image.naturalHeight/2);c.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not rotate image')),(file.type==='image/png'?'image/png':'image/jpeg'),.94)};image.onerror=()=>reject(new Error('Could not read image'));image.src=url})}finally{URL.revokeObjectURL(url)}
+ const angle=((file.__rotation||0)%360+360)%360;
+ let source=null,ownedBitmap=false;
+ try{
+  if(typeof createImageBitmap==='function'){
+   try{source=await createImageBitmap(file,{imageOrientation:'from-image'});ownedBitmap=true;}catch(_){source=null;}
+  }
+  if(!source){
+   const url=URL.createObjectURL(file);
+   try{source=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Could not read image.'));image.src=url;});}
+   finally{URL.revokeObjectURL(url);}
+  }
+  const swap=angle===90||angle===270;
+  const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
+  if(!width||!height)throw new Error('Image dimensions could not be read.');
+  const canvas=document.createElement('canvas');canvas.width=swap?height:width;canvas.height=swap?width:height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas is unavailable in this browser.');
+  ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(source,-width/2,-height/2,width,height);
+  const type=file.type==='image/png'?'image/png':'image/jpeg';
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not normalize image orientation.')),type,.94));
+ }finally{if(ownedBitmap&&source)source.close();}
 }
 
 async function loadPreviewPdf(file){await loadPdfLib();await loadPdfJs();const doc=await loadPdfForStandalone(file),pdf=await pdfjsLib.getDocument({data:await doc.save()}).promise;return {doc,pdf};}
