@@ -5,16 +5,21 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import json
+import argparse
 import posixpath
 import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
+parser_args = argparse.ArgumentParser(description="TheMaxTool static quality checks")
+parser_args.add_argument("--mode", choices=("preview", "live"), default="preview")
+MODE = parser_args.parse_args().mode
 ROOT = Path(".")
 errors = []
 warnings = []
 html_files = sorted(ROOT.glob("*.html"))
+NOINDEX_PAGES = {"404.html", "contact-success.html", "age.html", "emi.html", "fd.html", "sip.html", "rd.html"}
 
 class AuditParser(HTMLParser):
     def __init__(self, path):
@@ -82,8 +87,15 @@ for file in html_files:
         continue
     if parser.duplicates:
         errors.append(f"{file}: duplicate IDs: {', '.join(sorted(parser.duplicates))}")
-    if "noindex" not in parser.robots or "nofollow" not in parser.robots:
-        errors.append(f"{file}: preview robots meta must include noindex,nofollow")
+    if MODE == "preview":
+        if "noindex" not in parser.robots or "nofollow" not in parser.robots:
+            errors.append(f"{file}: preview robots meta must include noindex,nofollow")
+    else:
+        expected_noindex = file.name in NOINDEX_PAGES
+        if expected_noindex and ("noindex" not in parser.robots or "nofollow" not in parser.robots):
+            errors.append(f"{file}: this 404/success/redirect page must remain noindex,nofollow")
+        if not expected_noindex and parser.robots:
+            errors.append(f"{file}: public page must not contain a robots noindex directive")
     if not parser.viewport:
         errors.append(f"{file}: missing mobile viewport meta")
     if file.name != "contact-success.html":
@@ -93,6 +105,11 @@ for file in html_files:
             errors.append(f"{file}: missing canonical URL")
         elif not parser.canonical.startswith("https://themaxtool.com/"):
             errors.append(f"{file}: canonical must point to production domain")
+    if MODE == "live" and file.name not in NOINDEX_PAGES:
+        for social_key in ("og:image", "twitter:image"):
+            social_url = parser.meta.get(social_key, "")
+            if social_url and not social_url.startswith("https://themaxtool.com/"):
+                errors.append(f"{file}: {social_key} must use the production domain")
     for block in parser.jsonld:
         try:
             json.loads(block)
@@ -154,8 +171,15 @@ if compressor.exists():
             errors.append(f"image-compressor.html: missing {description} guard")
 
 robots = ROOT / "robots.txt"
-if not robots.exists() or not re.search(r"(?im)^Disallow:\s*/\s*$", robots.read_text(encoding="utf-8")):
-    errors.append("robots.txt must keep Disallow: / for the preview")
+if not robots.exists():
+    errors.append("robots.txt is missing")
+elif MODE == "preview":
+    if not re.search(r"(?im)^Disallow:\s*/\s*$", robots.read_text(encoding="utf-8")):
+        errors.append("robots.txt must keep Disallow: / for the preview")
+else:
+    robots_text = robots.read_text(encoding="utf-8")
+    if not re.search(r"(?im)^Allow:\s*/\s*$", robots_text) or "https://themaxtool.com/sitemap.xml" not in robots_text:
+        errors.append("live robots.txt must Allow: / and reference sitemap.xml")
 
 sitemap = ROOT / "sitemap.xml"
 if sitemap.exists():
@@ -164,8 +188,9 @@ if sitemap.exists():
     except ET.ParseError as exc:
         errors.append(f"sitemap.xml is invalid XML: {exc}")
 
+print(f"Mode: {MODE}")
 print(f"HTML files checked: {len(html_files)}")
-print("Checks: local assets, duplicate IDs, mobile viewport, preview noindex, SEO description/canonical, JSON-LD syntax, JS syntax, calculator and image-compressor guards, robots and sitemap.")
+print("Checks: local assets, duplicate IDs, mobile viewport, mode-specific robots, SEO description/canonical and social images, JSON-LD syntax, JS syntax, calculator and image-compressor guards, robots and sitemap.")
 if errors:
     print("\n".join("FAIL: " + e for e in errors))
     sys.exit(1)
