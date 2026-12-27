@@ -1,6 +1,14 @@
 name: Preview quality checks
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "*.html"
+      - "*.css"
+      - "*.js"
+      - "scripts/**"
+      - ".github/workflows/quality-checks.yml"
   push:
     branches: [main]
   workflow_dispatch:
