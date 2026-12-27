@@ -241,7 +241,7 @@ body{overflow-x:hidden}
 const yearEl = document.getElementById('yr');
 if (yearEl) yearEl.textContent = new Date().getFullYear();
 if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 }
 async function ensurePdfEditorLibraries() {
   if (!window.pdfjsLib || !window.PDFLib) {
