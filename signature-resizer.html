@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="./emi-tool.css">
 </head>
 <body>
-<header><div class="wrap"><a href="./">TheMaxTool</a><span style="float:right"><a href="./#tools">All Tools</a></span></div></header>
+<header><div class="wrap"><a href="./">TheMaxTool</a><span style="float:right;display:flex;align-items:center;gap:8px"><select id="pageLang" aria-label="Language" class="page-language"><option value="en">EN</option><option value="hi">हिन्दी</option></select><a href="./#tools">All Tools</a></span></div></header>
 <main class="wrap">
 <section class="hero"><p style="color:#4f46e5;font-weight:bold">FREE ONLINE TOOL</p><h1>Signature Resizer</h1><p class="muted">Resize signatures for online forms with a simple browser-based workflow.</p></section>
 <section class="panel emi-tool"><h2>Signature Resizer</h2><p class="emi-intro">Runs locally in your browser.</p><div class="emi-layout"><form class="emi-inputs" id="signatureForm"><label class="emi-field">Choose signature image<input id="sigFile" type="file" accept="image/*"></label><div class="emi-field"><span>Quick presets</span><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:7px"><button type="button" class="emi-calculate sig-preset" data-width="140" data-height="60">SSC 140×60</button><button type="button" class="emi-calculate sig-preset" data-width="300" data-height="100">UPSC / Bank 300×100</button><button type="button" class="emi-calculate sig-preset" data-width="400" data-height="200">PAN 400×200</button></div></div><label class="emi-field">Width (px)<input id="sigWidth" type="number" min="1" max="5000" value="300"></label><label class="emi-field">Height (px)<input id="sigHeight" type="number" min="1" max="5000" value="100"></label><label class="emi-field">Background<select id="sigBackground"><option value="white">White (JPG)</option><option value="transparent">Transparent (PNG)</option></select></label><label class="emi-field">Image quality<input id="sigQuality" type="range" min="30" max="100" value="90"></label><div class="emi-actions"><button class="emi-calculate" type="button" id="sigGo">Resize &amp; Download</button></div></form><div class="emi-results"><h3>Output</h3><div id="sigInfo" class="emi-result-main">Choose a signature image to begin.</div></div></div></section>
@@ -79,4 +79,24 @@
 <footer><div class="wrap">© <span id="year"></span> TheMaxTool | <a href="./privacy.html">Privacy</a> | <a href="./terms.html">Terms</a> | <a href="./contact.html">Contact</a></div><nav class="category-footer" aria-label="Tool categories" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb"><a href="./pdf-tools-guide.html">PDF Tools</a><a href="./image-resize-and-format-guide.html">Image Tools</a><a href="./gst-calculator-guide.html">Finance Tools</a><a href="./json-base64-url-guide.html">Developer Tools</a></nav></footer>
 <script>document.getElementById('year').textContent=new Date().getFullYear()</script>
 <script src="./emi-tool.js" defer></script>
-</body></html>
+<style>.page-language{font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:inherit;max-width:90px}</style>
+<script>
+(()=>{
+ const lang=document.getElementById('pageLang');if(!lang)return;
+ const textPairs=[[".hero h1","Signature Resizer","सिग्नेचर रिसाइज़र"],[".hero .muted","Resize signatures for online forms with a simple browser-based workflow.","ऑनलाइन फॉर्म के लिए सिग्नेचर का साइज आसानी से बदलें।"],[".emi-tool h2","Signature Resizer","सिग्नेचर रिसाइज़र"],[".emi-intro","Runs locally in your browser.","यह आपके ब्राउज़र में ही काम करता है।"],[".emi-results h3","Output","आउटपुट"],["#sigGo","Resize & Download","साइज बदलें और डाउनलोड करें"]];
+ const labelEn=["Choose signature image","Quick presets","Width (px)","Height (px)","Background","Image quality"],labelHi=["सिग्नेचर इमेज चुनें","तैयार साइज","चौड़ाई (px)","ऊंचाई (px)","बैकग्राउंड","इमेज क्वालिटी"];
+ const optionPairs=[["#sigBackground",["White (JPG)","Transparent (PNG)"],["सफेद (JPG)","पारदर्शी (PNG)"]]];
+ function apply(){
+  const hi=lang.value==='hi';document.documentElement.lang=hi?'hi':'en';
+  textPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(el)el.textContent=hi?hn:en;});
+  const labelSelector='label.f,.emi-field,.fields>label,label[for]';
+  document.querySelectorAll(labelSelector).forEach(el=>{
+   const all=Array.from(document.querySelectorAll(labelSelector)),index=all.indexOf(el),value=(hi?labelHi:labelEn)[index];if(!value)return;
+   const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());
+   if(node)node.textContent=value+' ';else{const span=el.querySelector('span');if(span)span.textContent=value;}
+  });
+  optionPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(!el)return;Array.from(el.options).forEach((o,i)=>{if(en[i]!==undefined)o.textContent=(hi?hn:en)[i];});});
+ }
+ lang.value=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';lang.addEventListener('change',()=>{localStorage.setItem('tmt-lang',lang.value);apply();});apply();
+})();
+</script></body></html>
