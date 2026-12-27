@@ -121,7 +121,7 @@ footer{margin-top:30px;color:#667085}
 <header>
 <div class="wrap">
 <a href="./">TheMaxTool</a>
-<span style="float:right"><a href="./">← All Tools</a></span>
+<span style="float:right;display:flex;align-items:center;gap:8px"><select id="pageLang" aria-label="Language" class="page-language"><option value="en">EN</option><option value="hi">हिन्दी</option></select><a href="./">← All Tools</a></span>
 </div>
 </header>
 
@@ -282,5 +282,25 @@ $('reset').addEventListener('click',()=>{
  $('result').classList.remove('show');
 });
 </script>
-</body>
+<style>.page-language{font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:inherit;max-width:90px}</style>
+<script>
+(()=>{
+ const lang=document.getElementById('pageLang');if(!lang)return;
+ const textPairs=[[".hero h1","GST Calculator India","भारत GST कैलकुलेटर"],[".hero .muted","Calculate GST, CGST, SGST, IGST and final invoice amount instantly.","GST, CGST, SGST, IGST और बिल की कुल राशि तुरंत निकालें।"],["#calculate","Calculate GST","GST की गणना करें"],["#reset","Reset","रीसेट करें"],[".result h2","GST Breakdown","GST का विवरण"]];
+ const labelEn=["Amount (₹)","GST Rate","Custom GST Rate (%)","Supply Type","Amount Type"],labelHi=["राशि (₹)","GST दर","कस्टम GST दर (%)","सप्लाई का प्रकार","राशि का प्रकार"];
+ const optionPairs=[["#rate",["0%","5%","12%","18%","28%","Custom Rate"],["0%","5%","12%","18%","28%","कस्टम दर"]],["#supply",["Intra-state (CGST + SGST)","Inter-state (IGST)"],["राज्य के भीतर (CGST + SGST)","राज्य के बाहर (IGST)"]],["#kind",["Amount Before GST","Amount Including GST"],["GST से पहले राशि","GST सहित राशि"]]];
+ function apply(){
+  const hi=lang.value==='hi';document.documentElement.lang=hi?'hi':'en';
+  textPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(el)el.textContent=hi?hn:en;});
+  const labelSelector='label.f,.emi-field,.fields>label,label[for]';
+  document.querySelectorAll(labelSelector).forEach(el=>{
+   const all=Array.from(document.querySelectorAll(labelSelector)),index=all.indexOf(el),value=(hi?labelHi:labelEn)[index];if(!value)return;
+   const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());
+   if(node)node.textContent=value+' ';else{const span=el.querySelector('span');if(span)span.textContent=value;}
+  });
+  optionPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(!el)return;Array.from(el.options).forEach((o,i)=>{if(en[i]!==undefined)o.textContent=(hi?hn:en)[i];});});
+ }
+ lang.value=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';lang.addEventListener('change',()=>{localStorage.setItem('tmt-lang',lang.value);apply();});apply();
+})();
+</script></body>
 </html>
