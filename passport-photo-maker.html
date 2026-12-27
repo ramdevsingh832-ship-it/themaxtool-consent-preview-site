@@ -207,6 +207,7 @@ footer{flex-direction:column}
 <script>
 const $=id=>document.getElementById(id);$('yr').textContent=new Date().getFullYear();
 let outBlob=null,previewUrl=null,cropImage=null,loadedFile=null,cropCenterX=.5,cropCenterY=.5,cropZoom=1,buildToken=0;
+const copyChoices={single:[1],'4x6':[1,6,8],a4:[1,6,8,12,15,20,30]};
 function syncCopyChoices(){
   const mode=$('sheet').value.startsWith('Single')?'single':$('sheet').value.startsWith('4x6')?'4x6':'a4';
   const select=$('copies'),choices=copyChoices[mode],previous=Number(select.value);
