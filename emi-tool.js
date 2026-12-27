@@ -481,7 +481,65 @@ function liveBadge(host){const b=document.createElement('div');b.textContent='LI
 (() => {const b=document.getElementById('splitGo'),input=document.getElementById('splitFile'),range=document.getElementById('splitPages'),info=document.getElementById('splitInfo');if(!b||!input||!range||!info)return;let pdf=null,selected=new Set(),token=0;function sync(){range.value=[...selected].sort((a,b)=>a-b).join(',');info.querySelectorAll('[data-page]').forEach(el=>{const n=Number(el.dataset.page);el.style.outline=selected.has(n)?'3px solid #4f46e5':'none';el.style.background=selected.has(n)?'#eef2ff':'white'});}async function draw(){const t=++token;info.replaceChildren();const badge=liveBadge(info),grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px';info.appendChild(grid);if(!pdf){badge.remove();return;}for(let n=1;n<=pdf.numPages;n++){if(t!==token)return;const card=document.createElement('button');card.type='button';card.dataset.page=n;card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:7px;text-align:left';const label=document.createElement('div');label.textContent='Loading page '+n+'…';label.style.cssText='font-size:12px;color:#64748b';card.appendChild(label);grid.appendChild(card);card.onclick=()=>{selected.has(n)?selected.delete(n):selected.add(n);sync()};try{const page=await pdf.getPage(n),canvas=await renderPdfThumb(page);card.insertBefore(canvas,label);label.textContent='Page '+n;}catch(e){label.textContent='Preview unavailable';}}sync();}input.addEventListener('change',async()=>{selected.clear();range.value='';info.textContent='Loading page previews…';if(!input.files?.[0])return;try{const loaded=await loadPreviewPdf(input.files[0]);pdf=loaded.pdf;selected.add(1);await draw();}catch(e){pdf=null;info.textContent=e.message||'Could not preview PDF.';}});range.addEventListener('input',()=>{selected.clear();for(const part of range.value.split(',')){const m=/^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);if(m){const a=Number(m[1]),z=Number(m[2]||m[1]);for(let n=a;n<=z;n++)selected.add(n)}}sync()});b.onclick=async()=>{const file=input.files?.[0],spec=range.value.trim();if(!file||!spec){info.textContent='Choose a PDF and select pages.';return;}try{await loadPdfLib();const src=await loadPdfForStandalone(file),ids=[],seen=new Set();for(const part of spec.split(',')){const m=/^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);if(!m)throw new Error('Invalid page range: '+part);const a=Number(m[1]),z=Number(m[2]||m[1]);if(a<1||z<a||z>src.getPageCount())throw new Error('Page range outside PDF.');for(let n=a;n<=z;n++){if(!seen.has(n)){seen.add(n);ids.push(n-1)}}}const out=await PDFLib.PDFDocument.create(),pages=await out.copyPages(src,ids);pages.forEach(p=>out.addPage(p));downloadPdf(await out.save(),'split-pages.pdf');}catch(e){info.textContent=e.message||'Could not split PDF.';}};})();
 (() => {const b=document.getElementById('rotateGo'),input=document.getElementById('rotateFile'),angle=document.getElementById('rotateAngle'),info=document.getElementById('rotateInfo');if(!b||!input||!angle||!info)return;let pages=[],basePdf=null,token=0;async function draw(){const t=++token;info.replaceChildren();liveBadge(info);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px';info.appendChild(grid);for(let i=0;i<pages.length;i++){if(t!==token)return;const card=document.createElement('div');card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:7px';const label=document.createElement('div');label.textContent='Loading page '+(i+1)+'…';label.style.cssText='font-size:12px;color:#64748b';card.appendChild(label);grid.appendChild(card);try{const canvas=await renderPdfThumb(pages[i],.34);canvas.style.transform='rotate('+Number(angle.value)+'deg)';card.insertBefore(canvas,label);label.textContent='Page '+(i+1);}catch(e){label.textContent='Preview unavailable';}}}input.addEventListener('change',async()=>{pages=[];if(!input.files?.[0]){info.textContent='Choose a PDF.';return;}info.textContent='Loading previews…';try{const loaded=await loadPreviewPdf(input.files[0]);for(let n=1;n<=loaded.pdf.numPages;n++)pages.push(await loaded.pdf.getPage(n));await draw();}catch(e){info.textContent=e.message||'Could not preview PDF.';}});angle.addEventListener('change',()=>{info.querySelectorAll('canvas').forEach(c=>c.style.transform='rotate('+Number(angle.value)+'deg)')});b.onclick=async()=>{if(!input.files?.[0]){info.textContent='Choose a PDF first.';return;}try{await loadPdfLib();const doc=await loadPdfForStandalone(input.files[0]),deg=Number(angle.value);doc.getPages().forEach(p=>p.setRotation(PDFLib.degrees((p.getRotation().angle+deg)%360)));downloadPdf(await doc.save(),'rotated.pdf');}catch(e){info.textContent=e.message||'Could not rotate PDF.';}};})();
 (() => {const input=document.getElementById('imgPdfFiles'),button=document.getElementById('imgPdfGo'),info=document.getElementById('imgPdfInfo');if(!button||!input||!info)return;let files=[];function draw(){info.replaceChildren();const badge=document.createElement('div');badge.textContent='LIVE PREVIEW';badge.style.cssText='font-weight:800;color:#4f46e5;margin:4px 0 10px';info.appendChild(badge);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';info.appendChild(grid);files.forEach((file,index)=>imagePreviewCard(file,index,files,grid,draw));if(!files.length)info.textContent='No images selected.';}input.addEventListener('change',()=>{files=[...(input.files||[])];draw()});button.onclick=async()=>{if(!files.length){info.textContent='Choose at least one JPG or PNG image.';return;}try{await loadPdfLib();const doc=await PDFLib.PDFDocument.create();for(const file of files){const source=await rotatedImageBlob(file),bytes=await source.arrayBuffer(),img=file.type==='image/png'?await doc.embedPng(bytes):await doc.embedJpg(bytes),page=doc.addPage([img.width,img.height]);page.drawImage(img,{x:0,y:0,width:img.width,height:img.height});}downloadPdf(await doc.save(),'images.pdf');info.textContent=files.length+' image(s) added to PDF.';}catch(err){info.textContent=err.message||'Could not create PDF. Use valid JPG or PNG files.';}};})();
-(() => {const b=document.getElementById('toJpgGo'),input=document.getElementById('toJpgFile'),scaleInput=document.getElementById('toJpgScale'),info=document.getElementById('toJpgInfo');if(!b||!input||!info)return;let pdf=null,token=0;async function draw(){const t=++token;info.replaceChildren();liveBadge(info);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';info.appendChild(grid);for(let n=1;n<=pdf.numPages;n++){if(t!==token)return;const card=document.createElement('div');card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:8px';const label=document.createElement('div');label.textContent='Loading page '+n+'…';label.style.cssText='font-size:12px;color:#64748b;margin:5px 0';card.appendChild(label);grid.appendChild(card);try{const page=await pdf.getPage(n),canvas=await renderPdfThumb(page);card.insertBefore(canvas,label);label.textContent='Page '+n;const dl=document.createElement('button');dl.type='button';dl.textContent='Download JPG';dl.style.cssText='margin-top:6px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;background:white';dl.onclick=async()=>{const factor=Math.min(3,Math.max(.5,Number(scaleInput.value)||1.5)),vp=page.getViewport({scale:factor}),out=document.createElement('canvas');out.width=Math.ceil(vp.width);out.height=Math.ceil(vp.height);await page.render({canvasContext:out.getContext('2d'),viewport:vp}).promise;out.toBlob(blob=>blob&&downloadBlob(blob,'page-'+n+'.jpg'),'image/jpeg',.92)};card.appendChild(dl);}catch(e){label.textContent='Preview unavailable';}}}input.addEventListener('change',async()=>{pdf=null;if(!input.files?.[0]){info.textContent='Choose a PDF.';return;}info.textContent='Loading page previews…';try{const loaded=await loadPreviewPdf(input.files[0]);pdf=loaded.pdf;await draw();}catch(e){info.textContent=e.message||'Could not preview PDF.';}});b.onclick=async()=>{if(!pdf){info.textContent='Choose a PDF and wait for its previews.';return;}info.textContent='Use the Download JPG button under each page preview.';};})();
+(() => {
+ const b=document.getElementById('toJpgGo'),input=document.getElementById('toJpgFile'),scaleInput=document.getElementById('toJpgScale'),info=document.getElementById('toJpgInfo');
+ if(!b||!input||!info)return;
+ let pdf=null,token=0,status=null;
+ async function draw(){
+  const t=++token;info.replaceChildren();liveBadge(info);
+  status=document.createElement('p');status.className='emi-placeholder';status.textContent='Preparing all page previews…';info.appendChild(status);
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';info.appendChild(grid);
+  for(let n=1;n<=pdf.numPages;n++){
+   if(t!==token)return;
+   const card=document.createElement('div');card.style.cssText='border:1px solid #dbe2ef;border-radius:10px;padding:8px';
+   const label=document.createElement('div');label.textContent='Loading page '+n+'…';label.style.cssText='font-size:12px;color:#64748b;margin:5px 0';card.appendChild(label);grid.appendChild(card);
+   try{
+    const page=await pdf.getPage(n),canvas=await renderPdfThumb(page);card.insertBefore(canvas,label);label.textContent='Page '+n;
+    const dl=document.createElement('button');dl.type='button';dl.textContent='Download JPG';dl.style.cssText='margin-top:6px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;background:white';
+    dl.onclick=async()=>{
+     const factor=Math.min(3,Math.max(.5,Number(scaleInput.value)||1.5)),vp=page.getViewport({scale:factor}),out=document.createElement('canvas');
+     out.width=Math.ceil(vp.width);out.height=Math.ceil(vp.height);
+     await page.render({canvasContext:out.getContext('2d'),viewport:vp}).promise;
+     out.toBlob(blob=>{if(blob)downloadBlob(blob,'page-'+n+'.jpg');out.width=out.height=1;},'image/jpeg',.92);
+    };
+    card.appendChild(dl);
+   }catch(err){label.textContent='Preview unavailable';}
+  }
+  if(status)status.textContent='All '+pdf.numPages+' page(s) are ready. Download a page separately or use Download All JPGs (ZIP).';
+ }
+ input.addEventListener('change',async()=>{
+  token++;pdf=null;b.disabled=true;
+  if(!input.files?.[0]){info.textContent='Choose a PDF.';return;}
+  info.textContent='Loading page previews…';
+  try{const loaded=await loadPreviewPdf(input.files[0]);pdf=loaded.pdf;b.disabled=false;await draw();}
+  catch(err){info.textContent=err.message||'Could not preview PDF.';}
+ });
+ b.onclick=async()=>{
+  if(!pdf){info.textContent='Choose a PDF and wait for its page previews.';return;}
+  const activePdf=pdf; b.disabled=true;
+  if(status)status.textContent='Preparing JPG files for the ZIP…';
+  try{
+   await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+   const zip=new JSZip(),factor=Math.min(3,Math.max(.5,Number(scaleInput.value)||1.5));
+   for(let n=1;n<=activePdf.numPages;n++){
+    if(status)status.textContent='Converting page '+n+' of '+activePdf.numPages+'…';
+    const page=await activePdf.getPage(n),vp=page.getViewport({scale:factor}),canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+    await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
+    canvas.width=canvas.height=1;
+    if(!blob)throw new Error('Could not convert page '+n+' to JPG.');
+    zip.file('page-'+String(n).padStart(3,'0')+'.jpg',blob);
+   }
+   if(status)status.textContent='Creating ZIP archive…';
+   const archive=await zip.generateAsync({type:'blob'});
+   downloadBlob(archive,'pdf-pages-themaxtool.zip');
+   if(status)status.textContent='All '+activePdf.numPages+' JPG page(s) downloaded in one ZIP file.';
+  }catch(err){if(status)status.textContent=err.message||'Could not create the ZIP. You can still download pages individually.';}
+  finally{b.disabled=false;}
+ };
+ b.disabled=true;
+})();;
 /* QR generator using a browser-side QRCode library. */
 (() => {
   const form=document.getElementById('qrForm');
