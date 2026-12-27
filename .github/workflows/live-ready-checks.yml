@@ -1,0 +1,41 @@
+name: Live-ready branch technical checks
+
+on:
+  push:
+    branches: [live-ready]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-static-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out live-ready branch
+        uses: actions/checkout@v4
+        with:
+          ref: live-ready
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run production-mode static quality checks
+        run: python scripts/quality-checks.py --mode live
+      - name: Verify AdSense and GA4 on public pages
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          excluded = {"404.html", "contact-success.html", "age.html", "emi.html", "fd.html", "sip.html", "rd.html"}
+          pages = [p for p in Path(".").glob("*.html") if p.name not in excluded]
+          errors = []
+          for p in pages:
+              s = p.read_text(encoding="utf-8")
+              if "adsbygoogle.js?client=ca-pub-9107718147153981" not in s:
+                  errors.append(f"{p}: AdSense code missing")
+              if "googletagmanager.com/gtag/js?id=G-NHPCFLSH9M" not in s:
+                  errors.append(f"{p}: GA4 tag missing")
+          if errors:
+              raise SystemExit("\n".join(errors))
+          print(f"PASS: AdSense and GA4 tags verified on {len(pages)} public pages.")
+          PY
