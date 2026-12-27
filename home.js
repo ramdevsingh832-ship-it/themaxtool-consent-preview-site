@@ -87,7 +87,8 @@ function render(){
   $('popularSection').classList.toggle('hidden',active!=='All'||q.length>0);
   if(active==='All'&&!q){
     const order=['PDF','Image','Finance','Student','Developer'];
-    $('toolGroups').innerHTML=order.map(cat=>{const items=list.filter(t=>t[1]===cat);return items.length?`<div class="tool-group"><div class="head"><div><h2>${cat} Tools</h2></div></div><div class="grid">${items.map(makeCard).join('')}</div></div>`:''}).join('');
+    const groupNames=currentLang==='hi'?{PDF:'PDF टूल्स',Image:'इमेज टूल्स',Finance:'फाइनेंस टूल्स',Student:'स्टूडेंट टूल्स',Developer:'डेवलपर टूल्स'}:{};
+    $('toolGroups').innerHTML=order.map(cat=>{const items=list.filter(t=>t[1]===cat);return items.length?`<div class="tool-group"><div class="head"><div><h2>${groupNames[cat]||cat+' Tools'}</h2></div></div><div class="grid">${items.map(makeCard).join('')}</div></div>`:''}).join('');
   }else{
     $('toolGroups').innerHTML=list.length?`<div class="grid">${list.map(makeCard).join('')}</div>`:'';
   }
@@ -139,6 +140,8 @@ function applyLanguage(){
   $('search').placeholder=hi?`${tools.length} टूल्स खोजें — PDF, फोटो, GST, इमेज, अटेंडेंस...`:`Search ${tools.length} tools — PDF, Photo, GST, Image, Attendance...`;
   $('searchbtn').textContent=hi?'खोजें':'Search';
   $('popular').textContent=hi?'सभी टूल्स देखें':'Explore all tools';
+  $('popularToolsHeading').textContent=hi?'लोकप्रिय टूल्स':'Popular tools';
+  $('popularToolsSubheading').textContent=hi?'रोज़मर्रा के उपयोगी टूल्स तक तुरंत पहुँच।':'Quick access to useful everyday tools.';
   const trust=document.querySelector('.trust');if(trust)trust.innerHTML=hi?'<span><b>✓</b> PDF एडिटिंग टूल्स</span><span><b>✓</b> पासपोर्ट प्रिंट शीट</span><span><b>✓</b> मुफ्त टूल्स</span><span><b>✓</b> ब्राउज़र में फाइल प्रोसेसिंग</span>':'<span><b>✓</b> PDF editing tools</span><span><b>✓</b> Passport print sheets</span><span><b>✓</b> Free tools</span><span><b>✓</b> Browser-based file processing</span>';
   render();
 }
