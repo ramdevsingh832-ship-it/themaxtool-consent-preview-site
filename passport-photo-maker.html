@@ -291,9 +291,9 @@ $('cropCanvas').addEventListener('pointermove',e=>{
   const w=canvas.width,h=canvas.height,scale=Math.max(w/cropImage.width,h/cropImage.height)*cropZoom,sw=w/scale,sh=h/scale;
   cropCenterX=Math.max(sw/(2*cropImage.width),Math.min(1-sw/(2*cropImage.width),cropCenterX-dx*sw/(w*cropImage.width)));
   cropCenterY=Math.max(sh/(2*cropImage.height),Math.min(1-sh/(2*cropImage.height),cropCenterY-dy*sh/(h*cropImage.height)));
-  drawCropPreview();build().catch(showBuildError);
+  drawCropPreview();
 });
-const stopCropDrag=()=>{drag=null};
+const stopCropDrag=()=>{if(!drag)return;drag=null;build().catch(showBuildError)};
 $('cropCanvas').addEventListener('pointerup',stopCropDrag);$('cropCanvas').addEventListener('pointercancel',stopCropDrag);
 $('dlBtn').onclick=()=>{if(!outBlob)return;const url=URL.createObjectURL(outBlob),a=document.createElement('a');a.href=url;a.download='passport-sheet-themaxtool.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);if(window.gtag)gtag('event','file_downloaded',{tool_name:'passport_page'})};
 </script>
