@@ -408,8 +408,8 @@
 
 /* Lazy-load browser PDF libraries only when a PDF tool is used. */
 function loadScriptOnce(src,ready){return new Promise((resolve,reject)=>{if(ready()){resolve();return;}let s=document.querySelector('script[data-tool-src="'+src+'"]');if(!s){s=document.createElement('script');s.src=src;s.async=true;s.dataset.toolSrc=src;document.head.appendChild(s);}s.addEventListener('load',()=>ready()?resolve():reject(new Error('Library unavailable')),{once:true});s.addEventListener('error',()=>reject(new Error('Library download failed')),{once:true});});}
-function loadPdfLib(){return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',()=>!!window.PDFLib);}
-function loadPdfJs(){return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';});}
+function loadPdfLib(){return loadScriptOnce('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',()=>!!window.PDFLib);}
+function loadPdfJs(){return loadScriptOnce('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',()=>!!window.pdfjsLib).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';});}
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function downloadPdf(bytes,name){downloadBlob(new Blob([bytes],{type:'application/pdf'}),name);}
 
