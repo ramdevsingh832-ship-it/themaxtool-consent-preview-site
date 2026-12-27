@@ -59,6 +59,7 @@ input:focus,select:focus{outline:none;border-color:#818cf8;box-shadow:0 0 0 3px 
 input[type=file]{background:#fff;padding:8px}
 .preview{min-height:300px;border:1px dashed #a5b4fc;border-radius:16px;background:radial-gradient(circle at 50% 35%,#fff 0,#f8faff 75%);padding:18px}
 .preview img{max-height:360px;border-radius:9px;box-shadow:0 12px 30px rgba(15,23,42,.14)}
+.crop-panel{margin-top:12px;padding:12px;border:1px solid #dbe2ef;border-radius:12px;background:#fff}.crop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#334155}.crop-stage{display:flex;justify-content:center;margin-top:10px}.crop-stage canvas{display:block;width:auto;max-width:100%;max-height:360px;height:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff;touch-action:none;cursor:grab}.crop-stage canvas:active{cursor:grabbing}.crop-controls{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;margin-top:10px}.crop-controls label{font-size:12px;font-weight:600}.crop-controls input{min-height:30px;padding:0}.crop-help{font-size:11px;color:#64748b;margin-top:6px}@media(max-width:560px){.crop-stage canvas{max-height:300px}.crop-controls{grid-template-columns:1fr}}
 .badge{padding:5px 10px;background:#ecfdf5;border:1px solid #bbf7d0}
 .success{min-height:44px;border-radius:12px;padding:12px 18px;box-shadow:0 7px 16px rgba(5,150,105,.18);transition:transform .16s,box-shadow .16s}
 .success:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(5,150,105,.22)}
@@ -129,6 +130,12 @@ footer{flex-direction:column}
         <div class="lbl">1. Photo &amp; Sheet Settings</div>
         <div class="fields">
           <label class="f full">Choose Photo (JPG, PNG, WebP)<input id="file" type="file" accept="image/*"></label>
+          <div id="cropPanel" class="crop-panel hidden">
+            <div class="crop-head"><span>Adjust Photo Crop</span><button type="button" id="cropReset" class="btn">Reset crop</button></div>
+            <div class="crop-stage"><canvas id="cropCanvas" width="413" height="531" aria-label="Drag to position the photo crop"></canvas></div>
+            <div class="crop-controls"><label for="cropZoom">Zoom: <span id="cropZoomValue">100%</span><input id="cropZoom" type="range" min="100" max="300" step="1" value="100"></label></div>
+            <div class="crop-help">Drag the photo to reposition it. Use the slider to zoom in or out.</div>
+          </div>
           <label class="f">Mode / Paper Size
             <select id="sheet">
               <option>Single Photo (Online Form)</option>
@@ -199,12 +206,7 @@ footer{flex-direction:column}
 
 <script>
 const $=id=>document.getElementById(id);$('yr').textContent=new Date().getFullYear();
-let outBlob=null,previewUrl=null;
-const copyChoices={
-  single:[1],
-  '4x6':[1,6,8],
-  a4:[1,6,8,12,15,20,30]
-};
+let outBlob=null,previewUrl=null,cropImage=null,loadedFile=null,cropCenterX=.5,cropCenterY=.5,cropZoom=1,buildToken=0;
 function syncCopyChoices(){
   const mode=$('sheet').value.startsWith('Single')?'single':$('sheet').value.startsWith('4x6')?'4x6':'a4';
   const select=$('copies'),choices=copyChoices[mode],previous=Number(select.value);
@@ -212,22 +214,44 @@ function syncCopyChoices(){
   select.value=String(choices.includes(previous)?previous:(mode==='4x6'?8:mode==='a4'?30:1));
   select.disabled=mode==='single';
 }
-function drawCover(ctx,img,x,y,w,h){const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);}
+function drawCrop(ctx,img,x,y,w,h){
+  const scale=Math.max(w/img.width,h/img.height)*cropZoom,sw=w/scale,sh=h/scale;
+  const sx=Math.max(0,Math.min(img.width-sw,cropCenterX*img.width-sw/2));
+  const sy=Math.max(0,Math.min(img.height-sh,cropCenterY*img.height-sh/2));
+  ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+}
+function drawCropPreview(){
+  if(!cropImage)return;
+  const canvas=$('cropCanvas'),ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  canvas.width=413;canvas.height=$('ptext').value.trim()?457:531;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawCrop(ctx,cropImage,0,0,canvas.width,canvas.height);
+  $('cropZoomValue').textContent=Math.round(cropZoom*100)+'%';
+}
+function resetCrop(){
+  cropCenterX=.5;cropCenterY=.5;cropZoom=1;$('cropZoom').value='100';drawCropPreview();
+}
 async function build(){
   const f=$('file').files[0];if(!f)return;
-  const src=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=()=>reject(new Error('Could not read the selected photo.'));fr.readAsDataURL(f)});
-  const im=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not decode the selected photo.'));i.src=src});
+  if(f!==loadedFile){
+    const src=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=()=>reject(new Error('Could not read the selected photo.'));fr.readAsDataURL(f)});
+    cropImage=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not decode the selected photo.'));i.src=src});
+    loadedFile=f;resetCrop();$('cropPanel').classList.remove('hidden');
+  }
+  const token=++buildToken,im=cropImage;
   const pw=413,ph=531,gap=24,sh=$('sheet').value,txt=$('ptext').value.trim(),hasB=$('border').value==='Yes';
+  drawCropPreview();
   const tile=document.createElement('canvas');tile.width=pw;tile.height=ph;
   const tctx=tile.getContext('2d');if(!tctx)throw new Error('Canvas is unavailable in this browser.');
   tctx.fillStyle='#fff';tctx.fillRect(0,0,pw,ph);
   if(txt){
-    const stripH=74;drawCover(tctx,im,0,0,pw,ph-stripH);
+    const stripH=74;drawCrop(tctx,im,0,0,pw,ph-stripH);
     tctx.fillStyle='#fff';tctx.fillRect(0,ph-stripH,pw,stripH);
     tctx.strokeStyle='#cbd5e1';tctx.lineWidth=2;tctx.beginPath();tctx.moveTo(0,ph-stripH);tctx.lineTo(pw,ph-stripH);tctx.stroke();
     tctx.fillStyle='#111827';tctx.font='bold 24px Arial, sans-serif';tctx.textAlign='center';tctx.textBaseline='middle';
     tctx.fillText(txt,pw/2,ph-stripH/2,pw-20);
-  }else{drawCover(tctx,im,0,0,pw,ph)}
+  }else{drawCrop(tctx,im,0,0,pw,ph)}
   if(hasB){tctx.strokeStyle='#475569';tctx.lineWidth=3;tctx.strokeRect(1.5,1.5,pw-3,ph-3)}
 
   const c=document.createElement('canvas'),ctx=c.getContext('2d');
@@ -242,6 +266,7 @@ async function build(){
     for(let i=0;i<cnt;i++){ctx.drawImage(tile,gap+(i%cols)*(pw+gap),gap+Math.floor(i/cols)*(ph+gap))}
   }
   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',Number($('qual').value)||.96));
+  if(token!==buildToken)return;
   if(!blob)throw new Error('Could not create the passport photo output.');
   outBlob=blob;
   if(previewUrl)URL.revokeObjectURL(previewUrl);
@@ -252,8 +277,24 @@ async function build(){
 $('sheet').addEventListener('change',()=>{syncCopyChoices();build().catch(showBuildError)});
 function showBuildError(error){$('meta').textContent=error?.message||'Could not create output.';$('dlBtn').classList.add('hidden');}
 syncCopyChoices();
-['file','copies','border','qual'].forEach(id=>$(id).addEventListener('change',()=>build().catch(showBuildError)));
+$('file').addEventListener('change',()=>{loadedFile=null;cropImage=null;cropCenterX=.5;cropCenterY=.5;cropZoom=1;$('cropPanel').classList.add('hidden');build().catch(showBuildError)});
+['copies','border','qual'].forEach(id=>$(id).addEventListener('change',()=>build().catch(showBuildError)));
 $('ptext').oninput=()=>build().catch(showBuildError);
+$('cropZoom').addEventListener('input',()=>{cropZoom=Number($('cropZoom').value)/100;drawCropPreview();build().catch(showBuildError)});
+$('cropReset').addEventListener('click',()=>{resetCrop();build().catch(showBuildError)});
+let drag=null;
+$('cropCanvas').addEventListener('pointerdown',e=>{if(!cropImage)return;drag={x:e.clientX,y:e.clientY};$('cropCanvas').setPointerCapture(e.pointerId)});
+$('cropCanvas').addEventListener('pointermove',e=>{
+  if(!drag||!cropImage)return;
+  const canvas=$('cropCanvas'),rect=canvas.getBoundingClientRect(),dx=(e.clientX-drag.x)*(canvas.width/rect.width),dy=(e.clientY-drag.y)*(canvas.height/rect.height);
+  drag={x:e.clientX,y:e.clientY};
+  const w=canvas.width,h=canvas.height,scale=Math.max(w/cropImage.width,h/cropImage.height)*cropZoom,sw=w/scale,sh=h/scale;
+  cropCenterX=Math.max(sw/(2*cropImage.width),Math.min(1-sw/(2*cropImage.width),cropCenterX-dx*sw/(w*cropImage.width)));
+  cropCenterY=Math.max(sh/(2*cropImage.height),Math.min(1-sh/(2*cropImage.height),cropCenterY-dy*sh/(h*cropImage.height)));
+  drawCropPreview();build().catch(showBuildError);
+});
+const stopCropDrag=()=>{drag=null};
+$('cropCanvas').addEventListener('pointerup',stopCropDrag);$('cropCanvas').addEventListener('pointercancel',stopCropDrag);
 $('dlBtn').onclick=()=>{if(!outBlob)return;const url=URL.createObjectURL(outBlob),a=document.createElement('a');a.href=url;a.download='passport-sheet-themaxtool.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);if(window.gtag)gtag('event','file_downloaded',{tool_name:'passport_page'})};
 </script>
 </body>
