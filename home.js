@@ -129,7 +129,7 @@ function drawCoverImage(ctx,img,x,y,w,h){
 }
 async function ensurePdfLibs(){if(libsLoaded)return;await Promise.all([loadScript('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'),loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'),loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';libsLoaded=true}
 
-function renderRecent(){const wrap=$('recentWrap'),valid=recent.map(id=>tools.find(t=>t[4]===id)).filter(Boolean).slice(0,5);if(!valid.length){wrap.classList.add('hidden');return}wrap.classList.remove('hidden');wrap.innerHTML=`<span style="font-size:12px;color:var(--muted);align-self:center;font-weight:700">${currentLang==='hi'?'🕒 हाल ही में:':'🕒 Recent:'}</span>`+valid.map(t=>`<button class="recent-pill" data-open="${t[4]}">${t[2]} ${toolName(t)}</button>`).join('')}
+function renderRecent(){const wrap=$('recentWrap'),valid=recent.map(id=>tools.find(t=>t[4]===id)).filter(Boolean).slice(0,5);if(!valid.length){wrap.classList.add('hidden');return}wrap.classList.remove('hidden');wrap.innerHTML=`<span style="font-size:12px;color:var(--muted);align-self:center;font-weight:700">${currentLang==='hi'?'🕒 हाल ही में:':'🕒 Recent:'}</span>`+valid.map(t=>`<a class="recent-pill" href="${t[5]}" aria-label="Open ${toolName(t)}">${t[2]} ${toolName(t)}</a>`).join('')}
 
 function render(){
   $('cats').innerHTML=cats.map(c=>`<button class="cat ${active===c?'active':''}" data-cat="${c}">${currentLang==='hi'?(hiCats[c]||c):c}</button>`).join('')+`<button class="cat ${active==='Favorites'?'active':''}" data-cat="Favorites">${currentLang==='hi'?'★ पसंदीदा':'★ Favorites'} (${favs.length})</button>`;
@@ -160,18 +160,11 @@ function handleFavouriteClick(e){
     render();
     return;
   }
-  const link=e.target.closest('.card-link');
-  if(link){
-    e.preventDefault();
-    const card=link.closest('.card');
-    const id=card?.dataset.id;
-    if(id)openTool(id);
-  }
 }
 $('popularGrid').onclick=handleFavouriteClick;
 $('toolGroups').onclick=handleFavouriteClick;
 $('cats').onclick=e=>{let b=e.target.closest('[data-cat]');if(b){active=b.dataset.cat;render()}};
-$('recentWrap').onclick=e=>{let b=e.target.closest('[data-open]');if(b)openTool(b.dataset.open)};
+
 /* Favourite clicks are handled by the delegated listeners on popularGrid and toolGroups. */
 $('search').addEventListener('input',()=>{active='All';render()});$('searchbtn').addEventListener('click',()=>{active='All';render()});document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('search').value=b.dataset.q;active='All';render()});
 $('close').onclick=()=>{$('toolarea').classList.remove('open');current='';history.replaceState(null,'',location.pathname);render()};
@@ -522,4 +515,8 @@ $('lang').onchange=e=>{currentLang=e.target.value;localStorage.setItem('tmt-lang
 
 applyLanguage();
 const startTool=new URLSearchParams(location.search).get('tool');
-if(startTool)openTool(startTool);
+if(startTool){
+  const legacyTool=tools.find(t=>t[4]===startTool);
+  if(legacyTool&&legacyTool[5])location.replace(new URL(legacyTool[5],location.href).href);
+  else if(startTool==='pdfedit')location.replace(new URL('./pdf-editor.html',location.href).href);
+}
