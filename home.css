@@ -174,3 +174,16 @@ footer .wrap.foot{align-items:center;padding-bottom:15px}
 #toolbody .split-work{grid-template-columns:minmax(0,1fr);}
 #toolbody input,#toolbody select,#toolbody textarea{min-width:0;max-width:100%;}
 @media(max-width:420px){.nav{height:auto;min-height:64px;padding:8px 0;gap:6px}.logo{font-size:17px;gap:5px;min-width:0;white-space:nowrap}.logo img{width:30px;height:30px}.navright{min-width:0;max-width:58%;gap:5px;flex-wrap:wrap;justify-content:flex-end}.navright .btn{font-size:11px!important;padding:7px 8px;white-space:nowrap}.navright select{max-width:76px;padding:7px 5px}.navright button{padding:7px 9px}.toolhead>div{min-width:0;max-width:100%}.toolhead>div:last-child{width:100%}.toolhead>div:last-child .btn,.toolhead>div:last-child button{flex:1 1 auto;min-width:0}.toolbox{padding:14px!important;border-radius:16px}.toolarea{scroll-margin-top:72px}}
+
+
+/* Phase 1 follow-up: prevent the header from forcing horizontal scroll on 320–390px screens */
+@media(max-width:420px){
+  .nav{height:auto;min-height:64px;flex-wrap:wrap;align-items:center;row-gap:8px;padding:8px 0}
+  .logo{flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .navright{flex:1 1 170px;width:auto;max-width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+  .navright .btn{max-width:100%;white-space:normal;text-align:center}
+  .navright select{min-width:0;max-width:100%}
+  .navright button{flex:0 0 auto}
+  .foot,.footerlinks,.category-footer{min-width:0;max-width:100%}
+  .footerlinks a,.category-footer a{overflow-wrap:anywhere}
+}
