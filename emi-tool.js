@@ -367,33 +367,34 @@
 (() => {const file=document.getElementById('resizeFile');if(!file)return;let img=null;file.onchange=()=>{const f=file.files?.[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{img=i;document.getElementById('resizeWidth').value=i.naturalWidth;document.getElementById('resizeHeight').value=i.naturalHeight;document.getElementById('resizeInfo').textContent=i.naturalWidth+' × '+i.naturalHeight+' px loaded';URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);alert('Could not read image.')};i.src=u;};document.getElementById('resizeGo').onclick=()=>{if(!img){alert('Choose an image first.');return;}let w=Number(document.getElementById('resizeWidth').value),h=Number(document.getElementById('resizeHeight').value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>12000||h>12000){alert('Enter dimensions between 1 and 12000 pixels.');return;}if(document.getElementById('resizeKeep').checked){const ratio=img.naturalWidth/img.naturalHeight;if(w/h>ratio)w=Math.round(h*ratio);else h=Math.round(w/ratio);}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(b=>{if(!b){alert('Resize failed.');return;}const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='resized-image.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);document.getElementById('resizeInfo').textContent=w+' × '+h+' px · '+(b.size/1024).toFixed(1)+' KB';},'image/png');};})();
 (() => {
  const file=document.getElementById('sigFile');if(!file)return;
+ const width=document.getElementById('sigWidth'),height=document.getElementById('sigHeight'),background=document.getElementById('sigBackground'),quality=document.getElementById('sigQuality'),info=document.getElementById('sigInfo');
  let img=null,sourceUrl=null;
+ document.querySelectorAll('.sig-preset').forEach(button=>button.addEventListener('click',()=>{width.value=button.dataset.width;height.value=button.dataset.height;}));
  file.onchange=()=>{
   img=null;if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}
-  const f=file.files?.[0];if(!f)return;
+  const f=file.files?.[0];if(!f){info.textContent='Choose a signature image to begin.';return;}
   const image=new Image();sourceUrl=URL.createObjectURL(f);
-  image.onload=()=>{img=image;document.getElementById('sigInfo').textContent=image.naturalWidth+' × '+image.naturalHeight+' px loaded';if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}};
-  image.onerror=()=>{if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}alert('Could not read image.')};
+  image.onload=()=>{img=image;info.textContent=image.naturalWidth+' × '+image.naturalHeight+' px loaded';if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}};
+  image.onerror=()=>{if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null;}info.textContent='Could not read image.'};
   image.src=sourceUrl;
  };
  document.getElementById('sigGo').onclick=()=>{
-  if(!img){alert('Choose an image first.');return;}
-  const w=Number(document.getElementById('sigWidth').value),h=Number(document.getElementById('sigHeight').value),q=Number(document.getElementById('sigQuality').value)/100;
-  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>5000||h>5000){alert('Enter valid dimensions up to 5000 px.');return;}
+  if(!img){info.textContent='Choose an image first.';return;}
+  const w=Number(width.value),h=Number(height.value),q=Number(quality.value)/100,isTransparent=background.value==='transparent';
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>5000||h>5000){info.textContent='Enter valid dimensions up to 5000 px.';return;}
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-  const ctx=canvas.getContext('2d');if(!ctx){alert('Canvas is unavailable in this browser.');return;}
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
-  const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
-  const drawWidth=img.naturalWidth*scale,drawHeight=img.naturalHeight*scale;
-  const x=(w-drawWidth)/2,y=(h-drawHeight)/2;
-  ctx.drawImage(img,x,y,drawWidth,drawHeight);
+  const ctx=canvas.getContext('2d');if(!ctx){info.textContent='Canvas is unavailable in this browser.';return;}
+  if(!isTransparent){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
+  const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight),drawWidth=img.naturalWidth*scale,drawHeight=img.naturalHeight*scale;
+  ctx.drawImage(img,(w-drawWidth)/2,(h-drawHeight)/2,drawWidth,drawHeight);
+  const type=isTransparent?'image/png':'image/jpeg';
   canvas.toBlob(blob=>{
-   if(!blob){alert('Resize failed.');return;}
-   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='resized-signature.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-   document.getElementById('sigInfo').textContent=w+' × '+h+' px · '+(blob.size/1024).toFixed(1)+' KB · proportions preserved';
-  },'image/jpeg',q);
+   if(!blob){info.textContent='Resize failed.';return;}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=isTransparent?'resized-signature.png':'resized-signature.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   info.replaceChildren();const preview=document.createElement('img');preview.src=URL.createObjectURL(blob);preview.alt='Resized signature preview';preview.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain;margin:10px auto;background:repeating-conic-gradient(#eee 0% 25%,white 0% 50%) 50%/16px 16px;border:1px solid #ddd';info.append(preview,document.createTextNode(w+' × '+h+' px · '+(blob.size/1024).toFixed(1)+' KB · proportions preserved'));
+  },type,isTransparent?undefined:q);
  };
-})();
+})();;
 (() => {const btn=document.getElementById('passGenerate');if(!btn)return;btn.onclick=()=>{const n=Number(document.getElementById('passLength').value);if(!Number.isInteger(n)||n<8||n>128){alert('Choose a length from 8 to 128.');return;}const sets=[];if(document.getElementById('passUpper').checked)sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');if(document.getElementById('passLower').checked)sets.push('abcdefghijklmnopqrstuvwxyz');if(document.getElementById('passNumbers').checked)sets.push('0123456789');if(document.getElementById('passSymbols').checked)sets.push('!@#$%^&*()-_=+[]{};:,.?');if(!sets.length){alert('Select at least one character type.');return;}const pool=sets.join('');const random=max=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max;};let out=sets.map(s=>s[random(s.length)]).join('');while(out.length<n)out+=pool[random(pool.length)];out=out.split('');for(let i=out.length-1;i>0;i--){const k=random(i+1);[out[i],out[k]]=[out[k],out[i]];}document.getElementById('passOutput').value=out.join('');};document.getElementById('passCopy').onclick=()=>navigator.clipboard?.writeText(document.getElementById('passOutput').value);})();
 
 /* Lazy-load browser PDF libraries only when a PDF tool is used. */
