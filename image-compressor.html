@@ -80,9 +80,10 @@ $('compress').addEventListener('click',async()=>{
  try{
   if(!sourceImage){alert('Please select an image first.');return;}
   const max=Math.max(1024,Number($('target').value)||0),type=$('format').value,canvas=document.createElement('canvas');
-  let blob=null,lastBlob=null,scale=Math.min(1,2400/Math.max(sourceImage.width,sourceImage.height)),reached=false,w=0,h=0;
+  const longestSide=Math.max(sourceImage.width,sourceImage.height),minScale=Math.min(1,96/longestSide);
+  let blob=null,lastBlob=null,scale=Math.min(1,2400/longestSide),reached=false,w=0,h=0;
   button.disabled=true;button.textContent='Compressing…';
-  while(scale*Math.max(sourceImage.width,sourceImage.height)>=96){
+  while(true){
    w=Math.max(1,Math.round(sourceImage.width*scale));h=Math.max(1,Math.round(sourceImage.height*scale));canvas.width=w;canvas.height=h;
    const draw=canvas.getContext('2d');if(!draw)throw new Error('Canvas is unavailable in this browser.');
    if(type==='image/jpeg'){draw.fillStyle='#fff';draw.fillRect(0,0,w,h);}draw.drawImage(sourceImage,0,0,w,h);
@@ -92,19 +93,22 @@ $('compress').addEventListener('click',async()=>{
    }else{
     const minimum=await blobFrom(canvas,type,.08);
     if(!minimum)throw new Error('The browser could not create the output image.');
+    if(minimum.type!==type)throw new Error('This browser does not support the selected output format. Choose JPG or another supported format.');
     lastBlob=minimum;
     if(minimum.size<=max){
      let low=.08,high=.92,best=minimum;
      for(let i=0;i<8;i++){
       const quality=(low+high)/2,candidate=await blobFrom(canvas,type,quality);
       if(!candidate)throw new Error('The browser could not create the output image.');
+      if(candidate.type!==type)throw new Error('This browser does not support the selected output format. Choose JPG or another supported format.');
       if(candidate.size<=max){best=candidate;low=quality;}else{high=quality;}
      }
      blob=best;reached=true;break;
     }
     blob=minimum;
    }
-   scale*=.78;
+   if(scale<=minScale)break;
+   scale=Math.max(minScale,scale*.78);
   }
   if(!reached)blob=lastBlob||blob;
   if(!blob)throw new Error('The browser could not create the output image.');
