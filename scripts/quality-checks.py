@@ -146,6 +146,8 @@ if compressor.exists():
         "96px minimum-size pass": "minScale=Math.min(1,96/longestSide)",
         "final pass at minimum dimensions": "if(scale<=minScale)break;",
         "output MIME validation": "minimum.type!==type",
+        "stale image-load protection": "token!==sourceLoadToken",
+        "reset invalidates pending image loads": "sourceLoadToken++;",
     }
     for description, guard in required_compressor_guards.items():
         if guard not in compressor_source:
