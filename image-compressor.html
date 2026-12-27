@@ -29,7 +29,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this image compressor free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It can be used without creating an account."}},{"@type":"Question","name":"Can every image be compressed below 20KB?","acceptedAnswer":{"@type":"Answer","text":"No. The final size depends on the image dimensions, content and selected format. The tool reports the actual result."}},{"@type":"Question","name":"Are my images uploaded?","acceptedAnswer":{"@type":"Answer","text":"This page processes the selected image in your browser and does not upload it to TheMaxTool's server."}},{"@type":"Question","name":"Can it guarantee exactly 20KB?","acceptedAnswer":{"@type":"Answer","text":"No. Browser image encoding and image complexity affect the output size, so treat the target as a best-effort limit."}},{"@type":"Question","name":"Should I choose JPG or PNG?","acceptedAnswer":{"@type":"Answer","text":"Use the format requested by the destination. JPG is often suitable for photos; PNG can preserve crisp graphic edges but may produce a larger file."}}]}</script>
 </head>
 <body>
-<header><div class="wrap"><a href="./">TheMaxTool</a><span style="float:right"><a href="./">← All Tools</a></span></div></header>
+<header><div class="wrap"><a href="./">TheMaxTool</a><span style="float:right;display:flex;align-items:center;gap:8px"><select id="pageLang" aria-label="Language" class="page-language"><option value="en">EN</option><option value="hi">हिन्दी</option></select><a href="./">← All Tools</a></span></div></header>
 <style>.breadcrumbs{font-size:13px;color:#667085;margin:14px 0 4px}.breadcrumbs a{color:#4f46e5}.seo-extra{padding:22px 0}.seo-extra h2{margin:24px 0 8px}.seo-extra p,.seo-extra li{line-height:1.7}.seo-extra ol{padding-left:22px}</style>
 <main class="wrap">
 <section class="hero"><p style="color:#4f46e5;font-weight:bold">FREE ONLINE IMAGE TOOL</p><h1>Compress Image to 20KB, 50KB, 100KB or 200KB</h1><p class="muted">Reduce an image file size for forms, applications and websites. Choose a target and format, then check the actual output size and image quality before downloading.</p></section>
@@ -121,4 +121,24 @@ $('compress').addEventListener('click',async()=>{
 });
 $('reset').addEventListener('click',()=>{sourceLoadToken++;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;sourceImage=null;$('file').value='';$('target').value='51200';$('customTarget').value='';$('format').value='image/jpeg';$('result').classList.remove('show');$('result').innerHTML='';});
 </script>
-</body></html>
+<style>.page-language{font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:inherit;max-width:90px}</style>
+<script>
+(()=>{
+ const lang=document.getElementById('pageLang');if(!lang)return;
+ const textPairs=[[".hero h1","Compress Image to 20KB, 50KB, 100KB or 200KB","इमेज को 20KB, 50KB, 100KB या 200KB तक कंप्रेस करें"],[".hero .muted","Reduce an image file size for forms, applications and websites. Choose a target and format, then check the actual output size and image quality before downloading.","फॉर्म और वेबसाइट के लिए इमेज का साइज कम करें। लक्ष्य और फॉर्मेट चुनें, फिर डाउनलोड से पहले फाइल साइज और क्वालिटी जांचें।"],["#compress","Compress Image","इमेज कंप्रेस करें"],["#reset","Reset","रीसेट करें"]];
+ const labelEn=["Choose an image (JPG, PNG or WebP)","Target file size","Custom target (KB, optional)","Output format"],labelHi=["इमेज चुनें (JPG, PNG या WebP)","लक्षित फाइल साइज","कस्टम साइज (KB, वैकल्पिक)","आउटपुट फॉर्मेट"];
+ const optionPairs=[["#target",["20 KB","50 KB","100 KB","200 KB"],["20 KB","50 KB","100 KB","200 KB"]],["#format",["JPG (recommended)","WebP","PNG (may not reach target size)"],["JPG (सुझाया गया)","WebP","PNG (लक्ष्य साइज न मिले)"]]];
+ function apply(){
+  const hi=lang.value==='hi';document.documentElement.lang=hi?'hi':'en';
+  textPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(el)el.textContent=hi?hn:en;});
+  const labelSelector='label.f,.emi-field,.fields>label,label[for]';
+  document.querySelectorAll(labelSelector).forEach(el=>{
+   const all=Array.from(document.querySelectorAll(labelSelector)),index=all.indexOf(el),value=(hi?labelHi:labelEn)[index];if(!value)return;
+   const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.textContent.trim());
+   if(node)node.textContent=value+' ';else{const span=el.querySelector('span');if(span)span.textContent=value;}
+  });
+  optionPairs.forEach(([sel,en,hn])=>{const el=document.querySelector(sel);if(!el)return;Array.from(el.options).forEach((o,i)=>{if(en[i]!==undefined)o.textContent=(hi?hn:en)[i];});});
+ }
+ lang.value=localStorage.getItem('tmt-lang')==='hi'?'hi':'en';lang.addEventListener('change',()=>{localStorage.setItem('tmt-lang',lang.value);apply();});apply();
+})();
+</script></body></html>
