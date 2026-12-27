@@ -1,3 +1,4 @@
-# GitHub Pages preview: intentionally blocked from crawling.
+# TheMaxTool production crawler policy
 User-agent: *
-Disallow: /
+Allow: /
+Sitemap: https://themaxtool.com/sitemap.xml
