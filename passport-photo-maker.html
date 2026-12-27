@@ -137,7 +137,7 @@ footer{flex-direction:column}
             </select>
           </label>
           <label class="f">Photos on Sheet
-            <select id="copies"><option>1</option><option>6</option><option selected>8</option><option>12</option><option>15</option><option>20</option><option>30</option></select>
+            <select id="copies"><option value="1">1</option><option value="6">6</option><option value="8" selected>8</option></select>
           </label>
           <label class="f full">Name &amp; Date Strip on Photo (Optional)
             <input id="ptext" type="text" placeholder="e.g. RAHUL KUMAR • 13-11-2026">
@@ -199,15 +199,28 @@ footer{flex-direction:column}
 
 <script>
 const $=id=>document.getElementById(id);$('yr').textContent=new Date().getFullYear();
-let outBlob=null;
+let outBlob=null,previewUrl=null;
+const copyChoices={
+  single:[1],
+  '4x6':[1,6,8],
+  a4:[1,6,8,12,15,20,30]
+};
+function syncCopyChoices(){
+  const mode=$('sheet').value.startsWith('Single')?'single':$('sheet').value.startsWith('4x6')?'4x6':'a4';
+  const select=$('copies'),choices=copyChoices[mode],previous=Number(select.value);
+  select.replaceChildren(...choices.map(n=>{const option=document.createElement('option');option.value=String(n);option.textContent=String(n);return option;}));
+  select.value=String(choices.includes(previous)?previous:(mode==='4x6'?8:mode==='a4'?30:1));
+  select.disabled=mode==='single';
+}
 function drawCover(ctx,img,x,y,w,h){const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);}
 async function build(){
   const f=$('file').files[0];if(!f)return;
-  const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
-  const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src});
+  const src=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=()=>reject(new Error('Could not read the selected photo.'));fr.readAsDataURL(f)});
+  const im=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not decode the selected photo.'));i.src=src});
   const pw=413,ph=531,gap=24,sh=$('sheet').value,txt=$('ptext').value.trim(),hasB=$('border').value==='Yes';
   const tile=document.createElement('canvas');tile.width=pw;tile.height=ph;
-  const tctx=tile.getContext('2d');tctx.fillStyle='#fff';tctx.fillRect(0,0,pw,ph);
+  const tctx=tile.getContext('2d');if(!tctx)throw new Error('Canvas is unavailable in this browser.');
+  tctx.fillStyle='#fff';tctx.fillRect(0,0,pw,ph);
   if(txt){
     const stripH=74;drawCover(tctx,im,0,0,pw,ph-stripH);
     tctx.fillStyle='#fff';tctx.fillRect(0,ph-stripH,pw,stripH);
@@ -218,20 +231,30 @@ async function build(){
   if(hasB){tctx.strokeStyle='#475569';tctx.lineWidth=3;tctx.strokeRect(1.5,1.5,pw-3,ph-3)}
 
   const c=document.createElement('canvas'),ctx=c.getContext('2d');
+  if(!ctx)throw new Error('Canvas is unavailable in this browser.');
   if(sh.startsWith('Single')){c.width=pw;c.height=ph;ctx.drawImage(tile,0,0)}
   else{
-    const sw=sh.startsWith('4x6')?1800:2480,shH=sh.startsWith('4x6')?1200:3508,cnt=Math.max(1,Number($('copies').value)||8);
-    c.width=sw;c.height=shH;ctx.fillStyle='#fff';ctx.fillRect(0,0,sw,shH);
+    const is4x6=sh.startsWith('4x6'),sw=is4x6?1800:2480,shH=is4x6?1200:3508;
+    const requested=Math.max(1,Number($('copies').value)||1);
     const cols=Math.max(1,Math.floor((sw-gap)/(pw+gap))),rows=Math.max(1,Math.floor((shH-gap)/(ph+gap)));
-    for(let i=0;i<Math.min(cnt,cols*rows);i++){ctx.drawImage(tile,gap+(i%cols)*(pw+gap),gap+Math.floor(i/cols)*(ph+gap))}
+    const capacity=cols*rows,cnt=Math.min(requested,capacity,is4x6?8:30);
+    c.width=sw;c.height=shH;ctx.fillStyle='#fff';ctx.fillRect(0,0,sw,shH);
+    for(let i=0;i<cnt;i++){ctx.drawImage(tile,gap+(i%cols)*(pw+gap),gap+Math.floor(i/cols)*(ph+gap))}
   }
-  outBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',Number($('qual').value)||.96));
-  $('outImg').src=URL.createObjectURL(outBlob);$('outImg').classList.remove('hidden');$('emptyTxt').classList.add('hidden');
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',Number($('qual').value)||.96));
+  if(!blob)throw new Error('Could not create the passport photo output.');
+  outBlob=blob;
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=URL.createObjectURL(outBlob);
+  $('outImg').src=previewUrl;$('outImg').classList.remove('hidden');$('emptyTxt').classList.add('hidden');
   $('meta').textContent=`${c.width}×${c.height}px · ${(outBlob.size/1024).toFixed(1)} KB`;$('dlBtn').classList.remove('hidden');
 }
-['file','sheet','copies','border','qual'].forEach(id=>$(id).onchange=build);
-$('ptext').oninput=build;
-$('dlBtn').onclick=()=>{if(!outBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download='passport-sheet-themaxtool.jpg';a.click();if(window.gtag)gtag('event','file_downloaded',{tool_name:'passport_page'})};
+$('sheet').addEventListener('change',()=>{syncCopyChoices();build().catch(showBuildError)});
+function showBuildError(error){$('meta').textContent=error?.message||'Could not create output.';$('dlBtn').classList.add('hidden');}
+syncCopyChoices();
+['file','copies','border','qual'].forEach(id=>$(id).addEventListener('change',()=>build().catch(showBuildError)));
+$('ptext').oninput=()=>build().catch(showBuildError);
+$('dlBtn').onclick=()=>{if(!outBlob)return;const url=URL.createObjectURL(outBlob),a=document.createElement('a');a.href=url;a.download='passport-sheet-themaxtool.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);if(window.gtag)gtag('event','file_downloaded',{tool_name:'passport_page'})};
 </script>
 </body>
 </html>
